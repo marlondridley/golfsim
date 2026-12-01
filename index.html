@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nailah Golf Score Simulator (offline copy)</title>
+<style>
+:root { --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-fg: #1f1e1c; --color-fg-muted: #6b6862; --color-bg: #faf9f5; --color-panel: #ffffff; --color-border-line: #e3e0d8;
+  --color-ok: #2e8b57; --color-warn: #c77c12; --color-bad: #c0392b;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 17px; --cds-font-size-title: 28px; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-pad-xl: 24px; --cds-radius: 8px;
+  --cds-chart-grid: #ece9e2; --cds-chart-axis: #b9b4a9; --cds-chart-reference: #8a857b; --cds-chart-muted: #c9c4b8; --cds-chart-status-critical: #c0392b;
+  --cds-surface-popover: #ffffff; --cds-border: #d8d4ca; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.12); --cds-text-secondary: #5e5a53; }
+@media (prefers-color-scheme: dark) { :root { --color-fg: #ecebe6; --color-fg-muted: #a8a49b; --color-bg: #1d1c1a; --color-panel: #262523; --color-border-line: #3a3834;
+  --cds-chart-grid: #33312d; --cds-chart-axis: #6c685f; --cds-surface-popover: #2c2b28; --cds-border: #45423c; --cds-text-secondary: #b5b1a8; } }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+#dash-root { max-width: 1280px; margin: 0 auto; padding: 24px; }
+.dash-select { font: inherit; font-size: 13px; padding: 6px 28px 6px 10px; border-radius: 6px; border: 1px solid var(--color-border-line); background-color: var(--color-panel); color: var(--color-fg); }
+.offline-note { font-size: 12px; color: var(--color-fg-muted); margin-bottom: 12px; }
+</style>
+<script src="d3.min.js"></script>
+<script src="data.js"></script>
+<script src="dash-shim.js"></script>
+</head><body><div id="dash-root">
+<p class="offline-note">Offline copy saved from Claude on 19 Nov 2026. The live, up-to-date version is the dashboard in Claude; changes made here (menus) are remembered in this browser only.</p>
+<style>
+.gs { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.gs h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.gs h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.gs .lede { font-size: var(--cds-font-size-body); margin: var(--cds-gap-xs) 0 0; max-width: 60rem; }
+.gs .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gs .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+.gs .controls label { display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gs .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
+.gs .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.gs .big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.gs .tlabel { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gs .chart { position: relative; min-height: 220px; }
+.gs .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 6px; padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.gs .chart text { fill: var(--cds-text-secondary); font-size: 11px; }
+.gs .wrap { overflow-x: auto; }
+.gs table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.gs th, .gs td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+.gs th:first-child, .gs td:first-child { text-align: left; }
+.gs th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.gs .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+.gs .good { color: var(--color-ok); } .gs .bad { color: var(--color-bad); } .gs .warn { color: var(--color-warn); }
+.gs ul.notes { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; font-size: var(--cds-font-size-caption); }
+.gs .tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); flex-wrap: wrap; }
+.gs .tab { font: inherit; font-size: var(--cds-font-size-body); background: none; border: none; border-bottom: 2px solid transparent; padding: var(--cds-pad-sm) var(--cds-pad-md); color: var(--color-fg-muted); cursor: pointer; }
+.gs .tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); }
+.gs .page { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.gs td.wrapcell { white-space: normal; min-width: 14rem; text-align: left; }
+.gs table.cardplan th, .gs table.cardplan td { text-align: left; vertical-align: top; }
+.gs td.shotcell { white-space: pre-line; min-width: 11rem; }
+.gs td.shotcell.muted { color: var(--color-fg-muted); }
+.gs tr.water td { background: color-mix(in srgb, var(--color-panel) 70%, #4a90c2 30%); }
+.gs .plangrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--cds-gap-md); margin: var(--cds-gap-sm) 0; }
+.gs .plancard { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); background: var(--color-bg); }
+.gs .plancard h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.gs .plancard p { font-size: var(--cds-font-size-caption); margin: 4px 0; }
+#cardholes td:first-child, #cardholes th:first-child { position: sticky; left: 0; background: var(--color-panel); z-index: 1; }
+@media print {
+  .gs .tabs, .gs #card > header, .gs #cardpar, .gs #cardtable, .gs #carddiscuss, .gs #cardpractice, .gs #sim, .gs #tour, .gs #field, .gs #cardmaps, #cPrint, #cPrintNote { display: none !important; }
+  .gs #card { display: flex !important; }
+  .gs #cardholes { border: none; padding: 0; }
+  .gs #cardholes table { font-size: 9px; }
+  .gs #cardholes th, .gs #cardholes td { padding: 3px 4px; }
+  .gs td.wrapcell { min-width: 0; }
+  .gs.print-table #cardholes { display: none !important; }
+  .gs.print-table #cardtable { display: block !important; border: none; padding: 0; }
+  .gs.print-table #cardtable table { font-size: 8.5px; }
+  .gs.print-table #cardtable th, .gs.print-table #cardtable td { padding: 3px 4px; }
+  .gs.print-table #cardtable .wrap { overflow: visible !important; }
+  .gs.print-table td.shotcell { min-width: 0; }
+  #tShot, #tPrint, #tPrintNote, #tShotBox { display: none !important; }
+}
+.gs .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 12px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gs .logtext { font: inherit; font-size: var(--cds-font-size-body); padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-width: 10rem; }
+.gs .logshort { min-width: 0; width: 6.5rem; }
+.gs .lognum { font: inherit; width: 5rem; padding: 4px 6px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); }
+.gs .logunit { margin-left: 6px; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gs .logunitsel { margin-left: 6px; }
+.gs .logshots td { vertical-align: middle; white-space: nowrap; }
+.gs .logchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 var(--cds-gap-sm); }
+.gs .logchip { font: inherit; font-size: var(--cds-font-size-caption); min-width: 2.4rem; padding: 4px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.gs .logchip.cur { outline: 2px solid var(--color-fg); }
+.gs .logchip.under { background: color-mix(in srgb, var(--color-ok) 18%, var(--color-panel)); }
+.gs .logchip.even { background: color-mix(in srgb, var(--color-fg) 8%, var(--color-panel)); }
+.gs .logchip.over { background: color-mix(in srgb, var(--color-bad) 14%, var(--color-panel)); }
+.gs .logprimary { border-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+</style>
+
+<div class="gs">
+  <nav class="tabs" role="tablist" aria-label="Pages">
+    <button class="tab" role="tab" data-tab="sim" aria-selected="true">Simulator</button>
+    <button class="tab" role="tab" data-tab="card" aria-selected="false">Caddie card</button>
+    <button class="tab" role="tab" data-tab="tour" aria-selected="false">Tour courses</button>
+    <button class="tab" role="tab" data-tab="field" aria-selected="false">Field scoring</button>
+    <button class="tab" role="tab" data-tab="log" aria-selected="false">Log a round</button>
+  </nav>
+  <section class="page" id="sim">
+  <header id="top">
+    <h1>Nailah · Golf Score Simulator</h1>
+    <p class="lede">At <b data-draw="courseName">—</b> with a <b data-draw="driveTxt">—</b>-yard drive, the model expects
+      <b data-draw="expected" data-source="sim_summary" data-field="expected" data-row="0">—</b>
+      (<b data-draw="vsPar" data-source="sim_summary" data-field="vs_par" data-row="0">—</b>), with most rounds between
+      <b data-draw="p10" data-source="sim_summary" data-field="p10" data-row="0">—</b> and
+      <b data-draw="p90" data-source="sim_summary" data-field="p90" data-row="0">—</b>.</p>
+    <p class="muted" id="calib">Calibration: the model is tuned so a ~190-yard drive reproduces her Bull Run Red front 9 (Aug 9). The Rounds logged table shows how close it comes on every round.</p>
+  </header>
+
+  <section class="controls" id="controls">
+    <label>Course
+      <select class="dash-select" data-draw="courseSel" aria-label="Course" data-source="courses"></select>
+    </label>
+    <label>Driver distance (total yds)
+      <select class="dash-select" id="driveSel" aria-label="Driver distance">
+        <option value="175">175</option><option value="180">180</option><option value="185">185</option>
+        <option value="190">190 · observed typical</option><option value="195">195</option><option value="200">200</option>
+        <option value="205">205 · TrackMan stock carry + roll</option><option value="210">210</option><option value="215">215 · TrackMan peak carry + roll</option>
+        <option value="220">220</option><option value="225">225</option><option value="230">230 · caddie-card assumption</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="tiles" id="tiles">
+    <div class="card" id="t-exp"><div class="tlabel">Expected score</div><div class="big" data-draw="expected2" data-source="sim_summary" data-field="expected" data-row="0">—</div><div class="tlabel">Par <span data-draw="par" data-source="sim_summary" data-field="par" data-row="0">—</span></div></div>
+    <div class="card" id="t-gir"><div class="tlabel">Greens in regulation</div><div class="big" data-draw="gir" data-source="sim_summary" data-field="gir" data-row="0">—</div><div class="tlabel">per round</div></div>
+    <div class="card" id="t-putts"><div class="tlabel">Putts</div><div class="big" data-draw="putts" data-source="sim_summary" data-field="putts" data-row="0">—</div><div class="tlabel">per round</div></div>
+    <div class="card" id="t-dbl"><div class="tlabel">Doubles or worse</div><div class="big" data-draw="dbl" data-source="sim_summary" data-field="doubles" data-row="0">—</div><div class="tlabel">per round</div></div>
+    <div class="card" id="t-bench"><div class="tlabel">Gap to Prep Preview top-5 (78–80)</div><div class="big" data-draw="gap" data-source="sim_summary" data-field="gap_to_top5" data-row="0">—</div><div class="tlabel">strokes vs 79 midpoint</div></div>
+  </section>
+
+  <section class="two">
+    <div class="card" id="leak">
+      <h2>Where the strokes go</h2>
+      <p class="muted">Each hole: how often she makes par or better, bogey, or double or worse. Costliest holes first; "Lost" is her average strokes over par there.</p>
+      <div class="chart" data-draw="leakChart" data-source="sim_holes"></div>
+    </div>
+  </section>
+
+  <section class="card" id="holes">
+    <h2>Hole by hole</h2>
+    <p class="muted">Approach is the average distance of the shot into the green. "Par on green" is how often a green in regulation turns into par or better; "Save" is how often a missed green still makes par. "Why" names the main reason par slips away. "Actual" is her most recent round on this course.</p>
+    <div class="wrap">
+      <table data-source="sim_holes" data-row-key="hole">
+        <thead><tr>
+          <th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th>
+          <th data-field="approach">Approach</th><th data-field="gir_pct">GIR</th><th data-field="par_or_better_pct">Par or better</th>
+          <th data-field="convert_pct">Par on green</th><th data-field="save_pct">Save</th><th data-field="three_putt_pct">3-putt</th>
+          <th data-field="double_pct">Double+</th><th data-field="expected">Expected</th><th data-field="actual">Actual</th><th data-field="why">Why</th>
+        </tr></thead>
+        <tbody data-draw="holeRows"></tbody>
+        <tfoot data-draw="holeTotal" data-source="sim_holes sim_summary par_funnel"></tfoot>
+      </table>
+    </div>
+    <p class="muted">Total row: greens and par-or-better are counts per round (out of the holes played); Expected is the simulated score.</p>
+  </section>
+
+  <section class="card" id="parwhy">
+    <h2>Why par or better is rare</h2>
+    <p class="muted">Every hole in the table above ends one of four ways. Par needs either a green in regulation then two putts or fewer, or a missed green that she gets up and down. Holes per round, her today against the model scratch player on the same holes.</p>
+    <p class="lede" data-draw="parWhyTxt" data-source="par_funnel"></p>
+    <div class="chart" data-draw="parFunnel" data-source="par_funnel" style="min-height:120px"></div>
+  </section>
+
+  <section class="two">
+    <div class="card" id="wedges">
+      <h2>Wedge matrix</h2>
+      <p class="muted">Carry in yards from the latest TrackMan session (<span data-draw="wedgeDate" data-source="wedge_latest" data-field="session" data-row="0">—</span>). Approaches within 4 yds of one of these numbers get tighter proximity in the model.</p>
+      <div class="wrap">
+        <table data-source="wedge_latest" data-row-key="club">
+          <thead><tr><th data-field="club">Club</th><th data-field="waist">Waist</th><th data-field="chest">Chest</th><th data-field="shoulder">Shoulder</th></tr></thead>
+          <tbody data-draw="wedgeRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="putting">
+      <h2>Putting practice · 4-6-8 game</h2>
+      <p class="muted">Points per round. Day 2 skipped the 8 ft putts, so its scores aren't comparable with Day 1.</p>
+      <div class="chart" data-draw="puttChart" data-source="putting"></div>
+    </div>
+  </section>
+
+  <section class="card" id="rounds">
+    <h2>Rounds logged</h2>
+    <p class="muted">Each round beside what the model expects on that layout at the driver distance chosen above. Scores are on-course corrected where the app differed.</p>
+    <div class="wrap">
+      <table data-source="rounds_summary" data-row-key="round">
+        <thead><tr>
+          <th data-field="round">Round</th><th data-field="yards">Yds</th><th data-field="score">Score</th><th data-field="vs_par">vs par</th>
+          <th data-field="model">Model</th><th data-field="birdies">Birdies</th><th data-field="pars">Pars</th><th data-field="bogeys">Bogeys</th>
+          <th data-field="doubles">Double+</th><th data-field="gir">GIR</th><th data-field="putts">Putts</th>
+        </tr></thead>
+        <tbody data-draw="roundRows"></tbody>
+      </table>
+    </div>
+    <ul class="notes">
+      <li>Compare rounds after allowing for tee length, course difficulty, wind, weather, setup and pins. A higher score from longer tees can still be better golf.</li>
+      <li>Development signals to track: fewer doubles, similar GIR, closer approaches, better par-5 chances, similar putting, longer effective drives.</li>
+      <li>Primary need: effective distance and approach proximity. Secondary: lag-putt proximity and converting pars.</li>
+    </ul>
+  </section>
+
+  <section class="two">
+    <div class="card" id="prox">
+      <h2>Approach proximity</h2>
+      <p class="muted">Distance from the hole after approaches that found the green. The line is the model's assumption for an average approach.</p>
+      <div class="chart" data-draw="proxChart" data-source="shots assumptions"></div>
+    </div>
+    <div class="card" id="obs">
+      <h2>Round notes</h2>
+      <ul class="notes" data-draw="noteList" data-source="notes"></ul>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="card" id="driver">
+      <h2>Driver profile</h2>
+      <div class="wrap">
+        <table data-source="driver" data-row-key="metric">
+          <thead><tr><th data-field="metric">Metric</th><th data-field="value">Value</th><th data-field="note">Note</th></tr></thead>
+          <tbody data-draw="driverRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="bag">
+      <h2>Full bag carries</h2>
+      <div class="wrap">
+        <table data-source="bag" data-row-key="club">
+          <thead><tr><th data-field="club">Club</th><th data-field="carry">Carry (yds)</th><th data-field="dispersion_y">Dispersion (yds)</th></tr></thead>
+          <tbody data-draw="bagRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <details class="card" id="method">
+    <summary>How the simulator works</summary>
+    <ul class="notes">
+      <li>Each run plays thousands of rounds shot by shot: drive, fairway-wood advances to a lay-up number on long holes, an approach, then a chip if she misses the green, then putts.</li>
+      <li>Green-hitting odds by approach distance, putt make rates by distance and trouble rates are estimates (see Sources). The 4–8 ft make rates come from her 4-6-8 practice.</li>
+      <li>The weekly wedge matrix feeds the model: approaches that land on one of her stock carries finish closer to the hole.</li>
+      <li>A fixed random seed means the same inputs always give the same numbers, so week-to-week changes come from her data, not luck.</li>
+    </ul>
+  </details>
+  </section>
+
+  <section class="page" id="log" hidden="">
+    <div class="card" id="logintro">
+      <h2>Log a round</h2>
+      <p class="muted">Pick the round, then work hole by hole: add the shots that happened, check the score, save and move on. Only the score is required; every shot detail is optional, so a round can be logged live on the course or rebuilt from memory afterwards. Rounds saved here feed her stats on the Simulator page.</p>
+      <p class="muted" id="logUnsaved" hidden="">That wasn't saved. Only editors of this dashboard can save rounds.</p>
+      <p class="muted" id="logSaved" hidden="">Saved.</p>
+    </div>
+
+    <div class="card" id="loground">
+      <h2>1 · Round</h2>
+      <section class="controls">
+        <label>Round
+          <select class="dash-select" data-draw="logRoundSel" aria-label="Round to edit" data-source="logged_rounds"></select>
+        </label>
+        <button class="btn" id="logNewRound" type="button">Start a new round</button>
+      </section>
+      <section class="controls">
+        <label>Course
+          <select class="dash-select" data-draw="logCourseSel" aria-label="Course" data-source="courses"></select>
+        </label>
+        <label id="logOtherWrap" hidden="">Course name
+          <input id="logOther" type="text" class="logtext" aria-label="Course name">
+        </label>
+        <label>Date <input id="logDate" type="date" class="logtext" aria-label="Date"></label>
+        <label>Tee <input id="logTee" type="text" class="logtext logshort" aria-label="Tee"></label>
+        <label>Rating <input id="logRating" type="number" step="0.1" class="logtext logshort" aria-label="Course rating"></label>
+        <label>Slope <input id="logSlope" type="number" class="logtext logshort" aria-label="Slope"></label>
+        <label>Golfer <input id="logGolfer" type="text" class="logtext logshort" aria-label="Golfer"></label>
+        <label>Entry
+          <select class="dash-select" id="logMode" aria-label="Entry mode">
+            <option value="live">Live, on the course</option>
+            <option value="after">After the round, from memory</option>
+          </select>
+        </label>
+      </section>
+    </div>
+
+    <div class="card" id="loghole">
+      <h2>2 · Hole <b data-draw="logHoleNo">—</b></h2>
+      <div class="logchips" data-draw="logHoleChips"></div>
+      <section class="controls">
+        <label>Par
+          <select class="dash-select" id="logPar" aria-label="Par">
+            <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+          </select>
+        </label>
+        <label>Hole length (yds) <input id="logYards" type="number" min="0" class="logtext logshort" aria-label="Hole length in yards"></label>
+      </section>
+      <h2 style="margin-top:var(--cds-gap-md)">3 · Shots</h2>
+      <p class="muted">Each shot is its own line, numbered for you. Distance traveled and distance to the hole after it are different things; record either, both or neither. Putts are in feet, a penalty is one stroke.</p>
+      <div class="wrap">
+        <table class="cardplan logshots">
+          <thead><tr><th>#</th><th>Shot type</th><th>Distance traveled</th><th>To the hole after</th><th>Result</th></tr></thead>
+          <tbody data-draw="logShotRows"></tbody>
+        </table>
+      </div>
+      <section class="controls">
+        <button class="btn" id="logAddShot" type="button">+ Add shot</button>
+        <button class="btn" id="logDelShot" type="button">Remove last shot</button>
+      </section>
+      <h2 style="margin-top:var(--cds-gap-md)">4 · Score</h2>
+      <p class="muted">From the shots: <span data-draw="logAuto">—</span></p>
+      <section class="controls">
+        <label>Final score <input id="logScore" type="number" min="1" class="logtext logshort" placeholder="from shots" aria-label="Final score"></label>
+        <label>Putts <input id="logPutts" type="number" min="0" class="logtext logshort" placeholder="from shots" aria-label="Putts"></label>
+        <label>Note <input id="logNote" type="text" class="logtext" aria-label="Note"></label>
+      </section>
+      <p class="muted" id="logNeedScore" hidden="">Add a final score or at least one shot before saving.</p>
+      <section class="controls">
+        <button class="btn" id="logSaveHole" type="button">Save hole</button>
+        <button class="btn logprimary" id="logSaveNext" type="button">Save and next hole →</button>
+      </section>
+    </div>
+
+    <div class="card" id="logsum">
+      <h2>5 · The round so far</h2>
+      <p class="lede" data-draw="logTotal">—</p>
+      <div class="wrap">
+        <table class="cardplan">
+          <thead><tr><th>Hole</th><th>Par</th><th>Yds</th><th>Score</th><th>To par</th><th>Putts</th><th>GIR</th><th>Fairway</th><th>Shots logged</th><th>Note</th></tr></thead>
+          <tbody data-draw="logSumRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Click a hole to edit it.</p>
+      <section class="controls"><button class="btn" id="logFinish" type="button">Mark the round finished</button></section>
+    </div>
+  </section>
+
+  <section class="page" id="card" hidden="">
+    <header>
+      <h1>Caddie card</h1>
+      <p class="lede"><b data-draw="cCourseName" data-source="card_gap" data-field="course" data-row="0">—</b> at a <b data-draw="cDrive">—</b>-yard drive: the model expects
+        <b data-draw="cExp" data-source="card_gap" data-field="expected" data-row="0">—</b> with this plan.</p>
+      <p class="lede" id="cardv4">The printed v4 card worked out every approach from a 230-yard drive. At this drive her shots into the par 4s and 5s average
+        <b data-draw="cGap" data-source="card_gap" data-field="avg_longer" data-row="0">—</b> yards longer than the card says, and
+        <b data-draw="cMore" data-source="card_gap" data-field="holes_longer" data-row="0">—</b> holes need a longer club in.</p>
+      <section class="controls">
+        <label>Course
+          <select class="dash-select" data-draw="cCourseSel" aria-label="Course for the caddie card" data-source="course_info"></select>
+        </label>
+      </section>
+      <p class="muted">Tee rule: she only plays tees of 5,400 yards or more; every tour course here is set to one. The driver distance comes from the Simulator page. Club in is the club in her bag or wedge matrix whose carry is closest to the average approach. Lake Monticello uses the hand-written v4 notes. Holes with a published guide aim away from the trouble: every hole at Piedmont Club and Regency (club pro tips), every hole at Williamsburg National Yorktown, Belle Haven, Twin Lakes Lakes and Ford's Colony Blackheath (ProVisualizer satellite maps, measured from her tees), 12 holes at Twin Lakes Oaks (county course guide), and a few named holes at Westfields, Gauntlet, Raspberry Falls, Augustine, Laurel Hill, Brambleton, Brickshire, Dominion and Shenandoah Valley (course notes and reviews). Holes with no public guide fall back to a plan from yardage alone: aim for the middle and check the 18Birdies hole map before the round. Fix or add any hole in Sources (Course hazards and tee aims).</p>
+    </header>
+
+    <div class="card" id="cardtable">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">Caddie Card</h2>
+        <div style="display:flex;gap:6px">
+          <button class="btn" id="tShot" type="button">Screenshot (PNG)</button>
+          <button class="btn" id="tPrint" type="button">Print / save as PDF</button>
+        </div>
+      </div>
+      <p class="muted" id="tPrintNote" hidden="">Caddie Card ready to print. Open <b>Share</b> at the top of the dashboard, then <b>Export</b> and <b>PDF</b>: the print dialog shows only this card. Pick "Save as PDF" as the printer.</p>
+      <div id="tShotBox" hidden="" style="margin:8px 0;padding:8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><span class="muted" id="tShotMsg">Screenshot ready. If the download didn't start, right-click the image and choose Save image or Copy image.</span><button class="btn" id="tShotClose" type="button">Close</button></div>
+        <img id="tShotImg" alt="Caddie Card screenshot" style="max-width:100%;display:block">
+      </div>
+      <div class="wrap">
+        <table data-source="card_rows" data-row-key="hole" class="cardplan">
+          <thead><tr>
+            <th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th>
+            <th data-field="hazards">Hazards</th><th data-field="tee_shot">Tee shot</th><th data-field="shot2">2nd shot</th><th data-field="shot3">3rd shot</th>
+            <th data-field="gir_pct">GIR</th><th data-field="expected">Expected</th><th data-field="plan_note">Key</th>
+          </tr></thead>
+          <tbody data-draw="cardRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Shaded rows are water holes.</p>
+    </div>
+
+    <div class="card" id="cardmaps" hidden="">
+      <h2>Hole map</h2>
+      <p class="muted">ProVisualizer satellite view: tee at the bottom, green at the top, yellow arcs are yards from the back tee (subtract the difference to her tee). Images are in the hole_maps folder next to this one.</p>
+      <section class="controls"><label>Hole <select class="dash-select" data-draw="cMapSel" aria-label="Hole map"></select></label></section>
+      <div data-draw="cMap" data-source="hole_maps"></div>
+    </div>
+
+    <div class="card" id="cardpar">
+      <h2>Par plan</h2>
+      <p class="lede" data-draw="cParTxt" data-source="card_funnel"></p>
+      <div class="chart" data-draw="cParFunnel" data-source="card_funnel" style="min-height:120px"></div>
+      <h2 style="margin-top:var(--cds-gap-md)">Targets and how the card gets them</h2>
+      <div class="wrap">
+        <table data-source="card_targets" data-row-key="part">
+          <thead><tr><th data-field="part">Number</th><th data-field="today">Today</th><th data-field="scratch">Scratch</th><th data-field="gap">Change</th><th data-field="holes">Holes</th><th data-field="how">How</th></tr></thead>
+          <tbody data-draw="cParTargets"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="cardholes">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">Hole by hole</h2>
+        <button class="btn" id="cPrint" type="button">Print / save as PDF</button>
+      </div>
+      <p class="muted" id="cPrintNote" hidden="">Card ready to print. The print dialog opens with only this hole-by-hole card, every hole and rule shown. Pick "Save as PDF" as the printer.</p>
+      <details style="margin:6px 0"><summary class="muted">Rules (Decade strategy, clubbing, putting)</summary>
+      <ul class="notes">
+        <li><b>Tee (Decade):</b> be aggressive off the tee. Driver, aimed between the hazards rather than at the middle of the fairway.</li>
+        <li><b>Approach (Decade 5% rule):</b> if the pin is closer to an edge than 5% of the yardage, aim that far inside the edge; otherwise aim at the pin. Aim for the fat side about 70% of the time.</li>
+        <li><b>Lights:</b> green dot = 55%+ green-hit chance, play the 5% rule. Yellow = 40–55%, fat side only. Red = under 40%, center of the green and take the safe miss.</li>
+        <li><b>Club up</b> when the number is within 10% of her max wedge. <b>Rough likely</b> when the fairway is under 80% of her 30-yd driver corridor: open the face, one more club, aim at the center.</li>
+        <li><b>Every putt:</b> speed first. Lag from 30+ ft to a 3-ft circle and finish 1–2 ft past. The Green note column only shows what is different on that hole.</li>
+        <li><b>Nine-hole target:</b> halfway between today and the scratch player, as a realistic goal for the round.</li>
+      </ul>
+      </details>
+      <div class="wrap">
+        <table data-source="card_par" data-row-key="hole">
+          <thead><tr><th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="tee">Tee</th><th data-field="shots">Shot plan (yds)</th><th data-field="fairway_pct">Fairway</th><th data-field="gir_now">GIR</th><th data-field="save_now">Save</th><th data-field="tp_now">3-Putt</th><th data-field="target">Target · Safe miss</th><th data-field="green_note">Green note</th><th data-field="rules">Tags</th></tr></thead>
+          <tbody data-draw="cParRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">GIR, Save and 3-Putt are today → scratch. Orange: GIR 15+ points below scratch or rough likely. Red: saves under 20%.</p>
+    </div>
+
+    <div class="card" id="cardpractice">
+      <h2>Practice round</h2>
+      <p class="lede" data-draw="ppTxt" data-source="practice_plan"></p>
+      <h2 style="margin-top:var(--cds-gap-md)">1 · Warm-up: own this course's numbers</h2>
+      <p class="muted">Every full swing the plan asks for on this course at her driver distance, longest first. Hit the balls listed to each number with a full routine, then 10 putts from 3 ft and 5 lags from 30 ft.</p>
+      <div class="wrap">
+        <table data-source="practice_warmup" data-row-key="club" class="cardplan">
+          <thead><tr><th data-field="club">Club</th><th data-field="yards">Yards</th><th data-field="kind">Used for</th><th data-field="holes">Holes</th><th data-field="balls">Balls</th></tr></thead>
+          <tbody data-draw="ppWarmRows"></tbody>
+        </table>
+      </div>
+      <h2 style="margin-top:var(--cds-gap-md)">2 · The round: one mission per hole</h2>
+      <p class="muted">Play the caddie-card plan and score the mission on each hole; the green-read bonus is extra. Write the points down: beat the target and the course is ready, and next time try to beat your own total.</p>
+      <div class="wrap">
+        <table data-source="practice_plan" data-row-key="hole" class="cardplan">
+          <thead><tr><th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="type">Mission</th><th data-field="mission">What to do</th><th data-field="score">Scoring</th><th data-field="bonus">Bonus</th><th data-field="max">Pts</th><th>Got</th></tr></thead>
+          <tbody data-draw="ppRows"></tbody>
+        </table>
+      </div>
+      <h2 style="margin-top:var(--cds-gap-md)">3 · After the round: what this course needs most</h2>
+      <div class="wrap">
+        <table data-source="practice_finish" data-row-key="skill" class="cardplan">
+          <thead><tr><th data-field="skill">Skill</th><th data-field="why">Why this course</th><th data-field="drill">Drill</th><th data-field="pass">Pass mark</th><th data-field="cue">Cue</th></tr></thead>
+          <tbody data-draw="ppFinishRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="carddiscuss">
+      <h2>Discussion</h2>
+      <ul class="notes">
+        <li><b>Keep the strategy, change the numbers.</b> Right-center tee aim, fat-center targets on 4, 12 and 16, and full-wedge lay-ups on the par 5s all still hold. What changes is the club she pulls for the second shot.</li>
+        <li><b>Par 4s become iron holes.</b> With a 190-yard drive, holes 1 and 9 leave about 150 yards (7-wood or 6-iron) and 4, 6 and 14 leave 8- or 9-iron, not wedges. The longer clubs have her wider 30-yard corridor, which is why GIR drops on those holes.</li>
+        <li><b>The short holes are the scoring holes.</b> 13, 15, 17 and 18 still leave wedges, and the model gives them the best par-or-better odds on the back nine.</li>
+        <li><b>Hole 18 is no longer a go-for-it hole</b> at 190. It's a three-shot par 5: lay up to a full-wedge number.</li>
+        <li><b>Reprint the card from these numbers</b> once her driver distance is settled. Ask for a v5 at any driver distance and it will match this table.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="page" id="tour" hidden="">
+    <header>
+      <h1>Tour courses: PKBGT and VSGA Junior Circuit</h1>
+      <p class="lede">The Virginia, West Virginia and Maryland courses on her PKBGT / Mid-Atlantic schedule and the VSGA Junior Golf Circuit (Circuit column), simulated at a <b data-draw="tDrive">—</b>-yard drive from the tee nearest 5,600 yards. Easiest for her (lowest score over par) is first.</p>
+      <p class="lede"><b>Tee rule: she only plays tees of 5,400 yards or more.</b> Every course here uses the tee nearest 5,600 yards that meets it (Twin Lakes Lakes plays Gold, 5,847; Gauntlet plays Green, 5,843). A course marked "no 5,400+ yd tee" has no tee that long (Regency is a 4,081-yd executive course).</p>
+      <p class="muted">The model knows yardage, par and her game, not water, bunkers or green speed. Rating and slope capture those, so read the two together: a course near the top with a high rating or slope plays harder than its length suggests. Pick any course in the Simulator's course menu for a hole-by-hole view.</p>
+    </header>
+    <div class="card" id="tourtable">
+      <div class="wrap">
+        <table data-source="tour_rank" data-row-key="course">
+          <thead><tr>
+            <th data-field="course">Course · tee</th><th data-field="circuit">Circuit</th><th data-field="yards">Yds</th><th data-field="par">Par</th><th data-field="rating">Rating (W)</th><th data-field="slope">Slope (W)</th>
+            <th data-field="expected">Expected</th><th data-field="vs_par">vs par</th><th data-field="gir">GIR</th><th data-field="doubles">Double+</th><th data-field="long_approaches">Long approaches</th>
+          </tr></thead>
+          <tbody data-draw="tourRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Long approaches: holes where her average shot into the green is over 150 yards. VSGA courses use the course's own tee of 5,400+ yards nearest 5,600 from the public scorecard; check the event's posted girls' tee before the round, since the circuit may set its own. A dash under rating means no women's rating is published for that tee.</p>
+    </div>
+    <div class="card" id="tourboard">
+      <h2>Tournament board</h2>
+      <p class="muted">Click a tournament: the leaderboard, the course and every hole below switch to it. Pick a course on its own to see any course with no tournament yet.</p>
+      <div data-draw="tEventChips" data-source="tour_events courses" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>
+      <section class="controls">
+        <label>Course
+          <select class="dash-select" data-draw="tCourseSel" aria-label="Course for the hole-by-hole view" data-source="courses"></select>
+        </label>
+        <label>Tournament at this course
+          <select class="dash-select" data-draw="tEventSel" aria-label="Tournament for the field and winner" data-source="tour_events"></select>
+        </label>
+      </section>
+      <section class="tiles" style="margin:var(--cds-gap-sm) 0">
+        <div class="card"><div class="tlabel">Expected score</div><div class="big" data-draw="ttExp" data-source="tour_tiles" data-field="expected" data-row="0">—</div><div class="tlabel" data-draw="ttPar" data-source="tour_tiles">—</div></div>
+        <div class="card"><div class="tlabel">Greens in regulation</div><div class="big" data-draw="ttGir" data-source="tour_tiles" data-field="gir" data-row="0">—</div><div class="tlabel">per round</div></div>
+        <div class="card"><div class="tlabel">Putts</div><div class="big" data-draw="ttPutts" data-source="tour_tiles" data-field="putts" data-row="0">—</div><div class="tlabel">per round</div></div>
+        <div class="card"><div class="tlabel">Doubles or worse</div><div class="big" data-draw="ttDbl" data-source="tour_tiles" data-field="doubles" data-row="0">—</div><div class="tlabel">per round</div></div>
+        <div class="card"><div class="tlabel">Gap to the winner</div><div class="big" data-draw="ttGapWin" data-source="tour_tiles" data-field="gap_win" data-row="0">—</div><div class="tlabel" data-draw="ttGapWinLbl" data-source="tour_tiles">—</div></div>
+        <div class="card"><div class="tlabel">Gap to the top 5</div><div class="big" data-draw="ttGapT5" data-source="tour_tiles" data-field="gap_top5" data-row="0">—</div><div class="tlabel" data-draw="ttGapT5Lbl" data-source="tour_tiles">—</div></div>
+      </section>
+      <p class="muted">Simulator numbers for this course at her driver distance (set on the Simulator page). Gaps are strokes per round on the holes the tournament posted.</p>
+      <p class="lede" data-draw="tTrendTxt" data-source="tour_trend tour_holes_cmp"></p>
+      <h2 style="margin-top:var(--cds-gap-md)">Winner vs field, hole by hole</h2>
+      <p class="muted">Average score to par on each hole: grey is the field, blue the winner. The gap between them is where the tournament was won. The number on top is the share of the field that made double bogey or worse (red at 20%+); P3, P4 and P5 under each hole mark its par.</p>
+      <div class="chart" data-draw="tCmpChart" data-source="tour_holes_cmp" style="min-height:260px"></div>
+      <section class="two">
+        <div>
+          <h2 style="margin-top:var(--cds-gap-md)">Do longer holes cause blow-ups?</h2>
+          <p class="muted">Each hole's length against the field's double-or-worse rate, by par. A dashed line that rises means longer holes of that par produce more blow-ups.</p>
+          <div class="chart" data-draw="tBlowChart" data-source="tour_holes_cmp" style="min-height:240px"></div>
+        </div>
+        <div>
+          <h2 style="margin-top:var(--cds-gap-md)">Trends by par</h2>
+          <div class="wrap">
+            <table data-source="tour_trend" data-row-key="group">
+              <thead><tr><th data-field="group">Holes</th><th data-field="holes">#</th><th data-field="field">Field</th><th data-field="winner">Winner</th><th data-field="gain_round">Winner gain /round</th><th data-field="dbl">Double+</th><th data-field="worst">Most blow-ups</th><th data-field="per25">Double+ per 25 yds</th><th data-field="nailah">Nailah</th></tr></thead>
+              <tbody data-draw="tTrendRows"></tbody>
+            </table>
+          </div>
+          <p class="muted">Field, Winner and Nailah are average to par per hole. Winner gain is strokes per round the winner beat the field on those holes. Double+ per 25 yds is how many percentage points the blow-up rate rises for each 25 yards of length.</p>
+        </div>
+      </section>
+      <h2 style="margin-top:var(--cds-gap-md)">Every hole: where Nailah can beat expectations</h2>
+      <div class="wrap">
+        <table data-source="tour_holes_cmp" data-row-key="hole">
+          <thead><tr><th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th><th data-field="field">Field</th><th data-field="winner">Winner</th><th data-field="gain">Winner gain</th><th data-field="birdie">Field birdie</th><th data-field="dbl">Field double+</th><th data-field="nailah">Nailah</th><th data-field="n_dbl">Her double+</th><th data-field="edge">How she plays it better</th></tr></thead>
+          <tbody data-draw="tCmpRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Shaded rows are blow-up holes (20%+ double or worse). Nailah's numbers are the simulator at her driver distance playing the plans in the hole cards below. Most pasted leaderboards list only the leaders, so "field" here means those players.</p>
+      <details style="margin-top:var(--cds-gap-sm)"><summary class="muted">Leaderboard with Nailah projected</summary>
+        <p class="lede" data-draw="tBoardTxt" data-source="tour_board"></p>
+        <div class="wrap">
+          <table data-source="tour_board" data-row-key="player">
+            <thead><tr><th data-field="pos">Pos</th><th data-field="player">Player</th><th data-field="rounds">Rounds</th><th data-field="holes">Holes</th><th data-field="per_round">Per round</th><th data-field="to_par_round">To par /round</th><th data-field="to_par">Total to par</th></tr></thead>
+            <tbody data-draw="tBoardRows"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <div class="card" id="tourholes">
+      <h2>Hole by hole: winner, field and Nailah</h2>
+      <p class="lede" data-draw="tDetailTxt" data-source="tour_detail"></p>
+      <p class="muted">Each hole: what the winner and the field scored there, her expected score, par-or-better and double chances, and the plan her distances call for. The bar is the hole from tee to green split into her shots. "Green if going for it" is the simulator's green-hit rate from that distance: under 40% means aim front-center and play for a chip-and-putt par. When the green is out of reach in two, the plan lays up to a full wedge rather than hitting the longest club and leaving an awkward 40–80-yd half shot. "For birdie" is the extra distance she'd need.</p>
+      <div class="plangrid" data-draw="tHoles" data-source="tour_detail"></div>
+    </div>
+
+    <details class="card" id="tournotes">
+      <summary>Courses not included</summary>
+      <ul class="notes">
+        <li><b>Maryland, for later:</b> Naval Academy, Preserve at Eisenhower, Swan Point, PB Dye and Pine Ridge. (Woodmore, Enterprise, Blue Mash, Crofton, Rattlewood, Argyle and University of Maryland are now included.)</li>
+        <li><b>Fairfax White/Blue</b> is included from its event card (Green tee, 5,601 yds), but the club isn't identified, so its hole handicaps are the field's difficulty order from that event. Tell me the club to swap in the real card.</li>
+        <li><b>Kingsmill</b> was removed at your request; its VSGA girls' event stays in Field scoring without hole yardages.</li>
+        <li>Regency at Dominion Valley is a par-62 executive course (4,081 yds at its longest tee), so its score isn't comparable with the others.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="page" id="field" hidden="">
+    <header>
+      <h1>Field scoring: how girls score at these courses</h1>
+      <p class="lede">Hole-by-hole scores from VSGA Junior Golf Circuit, MAPGA and other junior girls' leaderboards, with Nailah's own rounds alongside. Pick a tournament to see which holes played hardest, how the winner won, and how each player's round moved across the turn.</p>
+      <p class="muted">Source: Golf Genius leaderboards (top finishers only), stored in scores.db in Documents\courses. Add events by pasting more results. Where the girls' par differs from the men's card, the extra par 5s are inferred from the scores: Richmond CC hole 12, Rattlewood hole 2, Argyle holes 16 and 18. The Laurel Hill VSGA event and Rattlewood posted only the front nine.</p>
+      <section class="controls">
+        <label>Tournament
+          <select class="dash-select" data-draw="fsEventSel" aria-label="Tournament" data-source="fs_events"></select>
+        </label>
+      </section>
+    </header>
+
+    <div class="card" id="fsdiff">
+      <h2>Hole difficulty index</h2>
+      <p class="muted">Average score to par on each hole for the players listed. Red bars are the three hardest holes, green the three easiest. Use it to plan where to play safe and where to attack.</p>
+      <div class="chart" data-draw="fsDiffChart" data-source="fs_difficulty"></div>
+      <div class="wrap">
+        <table data-source="fs_difficulty" data-row-key="hole">
+          <thead><tr><th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th><th data-field="rank">Rank</th><th data-field="field">Field</th><th data-field="top3">Top 3</th><th data-field="winner">Winner</th><th data-field="birdie_pct">Birdie</th><th data-field="double_pct">Double+</th><th data-field="plan">Game plan</th></tr></thead>
+          <tbody data-draw="fsDiffRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Yds is the hole length from her tee on the course list. Hazards come from the caddie card's researched notes; a dash means that hole has not been researched yet.</p>
+    </div>
+
+    <div class="card" id="fsdistance">
+      <h2>Distance and difficulty</h2>
+      <p class="muted" data-draw="fsDistTxt" data-source="fs_distance"></p>
+      <div class="chart" data-draw="fsDistChart" data-source="fs_difficulty"></div>
+      <div class="wrap">
+        <table data-source="fs_distance" data-row-key="par">
+          <thead><tr><th data-field="par">Par</th><th data-field="holes">Holes</th><th data-field="shortest">Shortest (field)</th><th data-field="longest">Longest (field)</th><th data-field="per25">Per 25 yds</th><th data-field="r">r</th><th data-field="strength">Length explains it?</th></tr></thead>
+          <tbody data-draw="fsDistRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">A hole that sits well above the others of its par at a similar length is hard for a reason other than distance: check its hazards before the round.</p>
+    </div>
+
+    <div class="card" id="fschamp">
+      <h2>Champion scoring profile</h2>
+      <p class="lede" data-draw="fsChampTxt" data-source="fs_champ"></p>
+      <p class="muted">Strokes per round the winner gained on the rest of the players listed, split by par type and by nine.</p>
+    </div>
+
+    <div class="card" id="fsbench">
+      <h2>Performance benchmarks</h2>
+      <h2 style="font-size:var(--cds-font-size-body)">State, regional and national leaders</h2>
+      <p class="lede" data-draw="fsLevelTxt" data-source="fs_levels"></p>
+      <div class="wrap">
+        <table data-source="fs_levels" data-row-key="group">
+          <thead><tr><th data-field="level">Level</th><th data-field="group">Group</th><th data-field="vs_rating">Score vs rating /round</th><th data-field="rounds">Rounds</th><th data-field="gap">Nailah's gap</th></tr></thead>
+          <tbody data-draw="fsLevelRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Score minus course rating per 18-hole round, so harder and easier courses compare fairly (0 = scratch for that course). State and regional rows come from rated 18-hole rounds in the scoring database; national rows are AJGA girls' winners and 10th place from a GolfWRX analysis of AJGA results (only per-round scores are published at that level, not hole stats). Nailah's row is the simulator at her driver distance, averaged over her tour courses that have a women's rating.</p>
+      <h2 style="font-size:var(--cds-font-size-body);margin-top:var(--cds-gap-md)">Per-hole stats against the leaders</h2>
+      <p class="lede" data-draw="fsBenchTxt" data-source="fs_bench"></p>
+      <div class="wrap">
+        <table data-source="fs_bench" data-row-key="group">
+          <thead><tr><th data-field="group">Group</th><th data-field="rounds">Rounds</th><th data-field="to_par18">To par /18</th><th data-field="par3">Par 3s</th><th data-field="par4">Par 4s</th><th data-field="par5">Par 5s</th><th data-field="birdies18">Birdies /18</th><th data-field="bogeys18">Bogeys /18</th><th data-field="doubles18">Doubles /18</th><th data-field="triples18">Triple+ /18</th><th data-field="bounce">Bounce-back</th><th data-field="back_minus_front">Back − front</th></tr></thead>
+          <tbody data-draw="fsBenchRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Par 3s, 4s and 5s are the average score to par per hole of that type. Bounce-back is how often a bogey or worse is followed by par or better. Back − front is the back nine minus the front nine (18-hole rounds only); positive means scores rise late.</p>
+    </div>
+
+    <div class="card" id="fsheat">
+      <h2>Distance performance</h2>
+      <p class="muted">Strokes per hole gained (negative) or lost (positive) against the database average on holes of the same par that leave the same approach distance. Leaderboards don't record shots, so the approach is estimated from the hole length: par 3 = hole length; par 4 = length minus the drive; par 5 = length minus the drive and a 150-yd second shot. Field players use the field drive below; Nailah uses her driver distance from the Simulator. Open dots rest on fewer than 3 holes.</p>
+      <section class="controls">
+        <label>Field drive (yds)
+          <select class="dash-select" id="fsDriveSel" aria-label="Field drive distance">
+            <option value="200">200</option><option value="210">210</option><option value="220">220</option><option value="230">230</option><option value="240">240</option>
+          </select>
+        </label>
+        <label>Player
+          <select class="dash-select" data-draw="fsPlayerSel" aria-label="Player for the profile" data-source="fs_heat"></select>
+        </label>
+      </section>
+      <h2 style="margin-top:var(--cds-gap-md)">Profile against the top 3</h2>
+      <p class="lede" data-draw="fsProfileTxt" data-source="fs_profile"></p>
+      <div class="wrap">
+        <table data-source="fs_profile" data-row-key="band">
+          <thead><tr><th data-field="band">Approach (yds)</th><th data-field="player">Player</th><th data-field="n">Holes</th><th data-field="top3">Top 3</th><th data-field="n_top3">Holes</th><th data-field="verdict">Verdict</th></tr></thead>
+          <tbody data-draw="fsProfileRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Strong: within 0.25 strokes per hole of the top 3. Average: within 0.5. Weak: more than 0.5 behind.</p>
+      <h2 style="margin-top:var(--cds-gap-md)">Player vs top 3 vs event winners, by approach distance</h2>
+      <p class="muted">Strokes per hole against the database average for holes of the same par and approach distance. Zero is a reference line, not the target: most holes in the database were played by top finishers, so average here is already strong. Left of zero is better. The right column is the gap to event winners (negative = ahead of them). Pick a player above to swap the blue dot; hover any dot for its hole count.</p>
+      <div data-draw="fsDots" data-source="fs_heat"></div>
+    </div>
+
+    <div class="card" id="fsfit">
+      <h2>Course fit for Nailah</h2>
+      <p class="muted">Each course at her driver distance: the approaches it leaves her (short under 110 yds, mid 110–140, long 140+), and the strokes per round she would give up to the top 3 from that mix of distances, using her distance profile above. Lowest first = best fit. This reads distance only; hazards and greens are on the Caddie card, and the estimate firms up as she logs more rounds.</p>
+      <div data-draw="fsFitChart" data-source="fs_fit"></div>
+      <p class="muted">Bar colors: green = best fit (3 or fewer strokes a round behind the top 3), amber = OK (3–6), red = tough (6+). Shaded rows are her home and local courses. Hover a course for its most common approach distances.</p>
+    </div>
+
+    <div class="card" id="fsplayers">
+      <h2>Blow-up and volatility tracker</h2>
+      <p class="muted">Every player across all her rounds in the database. "Blow-up driven" = 1.5+ doubles or worse per 18 (compounding mistakes); "Bogey grind" = 6+ bogeys per 18 with few blow-ups (ball-striking); "Steady" = few of either. Spread is the standard deviation of hole scores to par.</p>
+      <h2 style="font-size:var(--cds-font-size-body)">What drives the high scores</h2>
+      <p class="muted">Strokes over par per 18 holes, split by kind of hole. A long orange bar means the score comes from bogeys (ball-striking: missed greens, no up-and-down). Long red bars mean doubles and triples (compounding mistakes: penalty, then a second error). Nailah against the benchmark groups.</p>
+      <div class="chart" data-draw="fsVolChart" data-source="fs_bench" style="min-height:160px"></div>
+      <div class="wrap">
+        <table data-source="fs_players" data-row-key="player">
+          <thead><tr><th data-field="player">Player</th><th data-field="grad_year">Grad</th><th data-field="rounds">Rounds</th><th data-field="best_finish">Best finish</th><th data-field="to_par18">To par /18</th><th data-field="birdies18">Birdies</th><th data-field="bogeys18">Bogeys</th><th data-field="doubles18">Doubles</th><th data-field="triples18">Triple+</th><th data-field="sd">Spread</th><th data-field="bounce">Bounce-back</th><th data-field="back_minus_front">Back − front</th><th data-field="profile">Profile</th></tr></thead>
+          <tbody data-draw="fsPlayerRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="fsmom">
+      <h2>Front-nine vs back-nine momentum</h2>
+      <p class="muted">Each 18-hole round in the chosen tournament. Swing is back minus front: red when a player lost 3+ strokes after the turn, green when she gained 2+. Closing 3 is holes 16–18.</p>
+      <div class="wrap">
+        <table data-source="fs_momentum" data-row-key="key">
+          <thead><tr><th data-field="player">Player</th><th data-field="pos">Pos</th><th data-field="round">Round</th><th data-field="front">Front</th><th data-field="back">Back</th><th data-field="swing">Swing</th><th data-field="closing3">Closing 3</th><th data-field="bounce">Bounce-back</th></tr></thead>
+          <tbody data-draw="fsMomRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="card" id="fsevents">
+      <summary>Tournaments in the database</summary>
+      <div class="wrap">
+        <table data-source="fs_events" data-row-key="event_id">
+          <thead><tr><th data-field="event">Tournament</th><th data-field="course">Course</th><th data-field="division">Division</th><th data-field="tees">Tees</th><th data-field="season">Season</th><th data-field="players">Players</th><th data-field="rounds">Rounds</th><th data-field="holes_per_round">Holes</th></tr></thead>
+          <tbody data-draw="fsEventRows"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- The retired "Path to scratch" page (commented out in the live dashboard) is left out of this copy. -->
+</div>
+<script src="dashboard/sim.js"></script>
+<script src="dashboard/calcs.js"></script>
+<script src="dashboard/page.js"></script>
+<script src="dashboard/log.js"></script>
+
+</div></body></html>
