@@ -232,7 +232,7 @@
     dash.draw('logHoleChips'); dash.draw('logSumRows'); dash.draw('logTotal');
     if (ok && next) {
       const list = holeList(), i = list.findIndex((x) => x.hole === S.cur);
-      if (i >= 0 && i < list.length - 1) loadHole(list[i + 1].hole);
+      if (i >= 0 && i < list.length - 1) { loadHole(list[i + 1].hole); show('logSaved', true); }
     }
   };
   on('logSaveHole', 'click', () => saveHole(false));

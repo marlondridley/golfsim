@@ -251,7 +251,14 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <div class="card" id="logintro">
       <h2>Log a round</h2>
       <p class="muted">Pick the round, then work hole by hole: add the shots that happened, check the score, save and move on. Only the score is required; every shot detail is optional, so a round can be logged live on the course or rebuilt from memory afterwards. Rounds saved here feed her stats on the Simulator page.</p>
-      <p class="muted" id="logUnsaved" hidden="">That wasn't saved. Only editors of this dashboard can save rounds.</p>
+      <form id="cloudForm" class="controls" hidden="">
+        <label>Email <input id="cloudEmail" type="email" autocomplete="username" class="logtext" aria-label="Email"></label>
+        <label>Password <input id="cloudPass" type="password" autocomplete="current-password" class="logtext" aria-label="Password"></label>
+        <button class="btn logprimary" type="submit">Sign in</button>
+        <button class="btn" id="cloudReset" type="button">Forgot password</button>
+      </form>
+      <p class="muted"><span id="cloudStatus">Checking cloud sync…</span> <button class="btn" id="cloudOut" type="button" hidden="">Sign out</button></p>
+      <p class="muted" id="logUnsaved" hidden="">That wasn't saved in this browser (storage may be full or blocked).</p>
       <p class="muted" id="logSaved" hidden="">Saved.</p>
     </div>
 
@@ -702,5 +709,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 <script src="dashboard/calcs.js"></script>
 <script src="dashboard/page.js"></script>
 <script src="dashboard/log.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="cloud.js"></script>
 
 </div></body></html>

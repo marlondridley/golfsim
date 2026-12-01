@@ -11,6 +11,12 @@
   const store = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } };
   const loadStore = () => { const s = store(); D.logged_rounds = Object.keys(s).filter((k) => k.startsWith('data/log/rounds/')).map((k) => Object.assign({ id: k.split('/').pop() }, s[k])); };
   loadStore();
+  // Hook for cloud.js: replace a dataset's rows (the logged rounds when signed in) and redraw.
+  window.gsShim = {
+    setRows: (id, rows) => { D[id] = rows; cache = {}; schedule(); },
+    localRounds: () => { const s = store(); return Object.keys(s).filter((k) => k.startsWith('data/log/rounds/')).map((k) => Object.assign({ id: k.split('/').pop() }, s[k])); },
+    saveLocal: (path, row) => { const s = store(); s[path] = row; try { localStorage.setItem(LS, JSON.stringify(s)); } catch (e) { /* full */ } },
+  };
   window.claude = window.claude || {
     use: async (name) => {
       if (name === 'db') return { doc: (path) => ({ set: async (row) => { const s = store(); s[path] = row; localStorage.setItem(LS, JSON.stringify(s)); loadStore(); cache = {}; schedule(); } }) };
