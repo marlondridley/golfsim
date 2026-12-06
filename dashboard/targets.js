@@ -80,14 +80,22 @@
       el('line', { x1: X(p[0]), y1: Y(p[1]), x2: X(q[0]), y2: Y(q[1]), stroke: d >= 1.5 ? '#c62828' : '#1565c0', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0.85 }, svg);
     });
     // slope arrows point downhill; darker = steeper
-    arrows.forEach(([x, y, gx, gy]) => {
+    const A = new Map(arrows.map((a) => [a[0] + ',' + a[1], a]));
+    const smooth = [];
+    arrows.forEach(([x, y]) => {
+      if (x % 6 !== 0 || y % 6 !== 0) return;
+      let sx = 0, sy = 0, n = 0;
+      for (let dx = -3; dx <= 3; dx += 3) for (let dy = -3; dy <= 3; dy += 3) { const a = A.get((x + dx) + ',' + (y + dy)); if (a) { sx += a[2]; sy += a[3]; n++; } }
+      if (n >= 3) smooth.push([x, y, sx / n, sy / n]);
+    });
+    smooth.forEach(([x, y, gx, gy]) => {
       if (!inG(x, y)) return;
       const s = Math.hypot(gx, gy); if (s < 0.6) return;
-      const L = Math.min(2.6, 0.9 + s * 0.45), ux = -gx / s, uy = -gy / s;
+      const L = Math.min(4.5, 1.8 + s * 0.6), ux = -gx / s, uy = -gy / s;
       const ax = X(x), ay = Y(y), bx = X(x + ux * L), by = Y(y + uy * L);
       const col = s >= 4 ? '#7f1d1d' : s >= 2.5 ? '#b45309' : '#3f3f3f';
-      el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: col, 'stroke-width': 1.4 }, svg);
-      const ang = Math.atan2(by - ay, bx - ax), h = 4;
+      el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: col, 'stroke-width': 2 }, svg);
+      const ang = Math.atan2(by - ay, bx - ax), h = 6;
       el('path', { d: `M${bx},${by}L${bx - h * Math.cos(ang - 0.5)},${by - h * Math.sin(ang - 0.5)}L${bx - h * Math.cos(ang + 0.5)},${by - h * Math.sin(ang + 0.5)}Z`, fill: col }, svg);
     });
     // safe target
