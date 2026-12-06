@@ -441,7 +441,7 @@
   };
   document.querySelectorAll('.gs .tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
   const h = (location.hash || '').replace('#', '');
-  if (['sim', 'card', 'tour', 'field', 'scratch', 'log'].includes(h)) showTab(h);
+  if (['sim', 'card', 'targets', 'tour', 'field', 'scratch', 'log'].includes(h)) showTab(h);
 
   // scratch controls
   const sMap = { sDrive: 's_drive', sDisp: 's_disp', sPutt: 's_putt', sChip: 's_chip' };
