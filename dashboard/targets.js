@@ -173,13 +173,28 @@
     cap.style.cssText = 'font-size:10px;white-space:nowrap';
     cap.textContent = `Flag ${r.green_light}%${s >= 1.2 ? ` · ${s.toFixed(1)}% slope` : ' · flat'}`;
     box.appendChild(cap);
-    box.onclick = () => {
-      dash.setParams({ tg_course: cid });
-      if (window.gsShowTab) window.gsShowTab('targets');
-      setTimeout(() => { const t = document.getElementById(`tg-h${r.hole}`); if (t) t.scrollIntoView({ block: 'start' }); }, 300);
-    };
+    box.onclick = () => window.gsOpenGreen(cid, r.hole);
     return box;
   };
+
+  // the greens page has no tab of its own: the caddie card opens it at a course and hole
+  window.gsOpenGreen = (cid, hole) => {
+    dash.setParams({ tg_course: cid });
+    if (window.gsShowTab) window.gsShowTab('targets');
+    setTimeout(() => {
+      const t = hole ? document.getElementById(`tg-h${hole}`) : document.getElementById('targets');
+      if (!t) return;
+      t.scrollIntoView({ block: 'start' });
+      if (hole) { t.style.outline = '2px solid var(--color-fg)'; setTimeout(() => { t.style.outline = ''; }, 2500); }
+    }, 300);
+  };
+  dash.draw('tGreensBtn', (b) => {
+    const cid = dash.params().c_course || 'lakemonticello_gold';
+    b.hidden = !rowsAll().some((r) => r.course_id === cid);
+    b.onclick = () => window.gsOpenGreen(cid, 0);
+  });
+  const back = document.getElementById('tgBack');
+  if (back) back.addEventListener('click', () => { if (window.gsShowTab) window.gsShowTab('card'); });
 
   // one-line green note for the caddie card, from the lidar read
   window.gsGreenNote = (cid, hole) => {

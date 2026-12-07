@@ -99,7 +99,6 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   <nav class="tabs" role="tablist" aria-label="Pages">
     <button class="tab" role="tab" data-tab="sim" aria-selected="true">Simulator</button>
     <button class="tab" role="tab" data-tab="card" aria-selected="false">Caddie card</button>
-    <button class="tab" role="tab" data-tab="targets" aria-selected="false">Targets</button>
     <button class="tab" role="tab" data-tab="tour" aria-selected="false">Tournaments</button>
     <button class="tab" role="tab" data-tab="log" aria-selected="false">Log a round</button>
   </nav>
@@ -366,6 +365,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0">Caddie Card</h2>
         <div style="display:flex;gap:6px">
+          <button class="btn" type="button" data-draw="tGreensBtn" data-source="green_targets" hidden="">Greens &amp; pin sheet</button>
           <button class="btn" id="tShot" type="button">Screenshot (PNG)</button>
           <button class="btn" id="tPrint" type="button">Print / save as PDF</button>
         </div>
@@ -475,6 +475,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 
   <section class="page" id="targets" hidden="">
     <header id="tgHead">
+      <button class="btn" id="tgBack" type="button" style="align-self:flex-start;margin-bottom:6px">← Back to the caddie card</button>
       <h1>Targets</h1>
       <p class="lede" data-draw="tgLede" data-source="green_targets"></p>
       <section class="controls">

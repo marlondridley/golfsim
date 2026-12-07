@@ -438,7 +438,7 @@
   const showTab = (id) => {
     document.querySelectorAll('.gs .page').forEach((p) => { p.hidden = p.id !== id; });
     if (id === 'tour' || id === 'field') lastSub = id;
-    const top = id === 'field' ? 'tour' : id;
+    const top = id === 'field' ? 'tour' : id === 'targets' ? 'card' : id;
     document.querySelectorAll('.gs .tab').forEach((t) => { t.setAttribute('aria-selected', t.dataset.tab === top ? 'true' : 'false'); });
     document.querySelectorAll('.gs .subtab').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.sub === id ? 'true' : 'false'); });
     dash.setLink(id);
