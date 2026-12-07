@@ -497,11 +497,17 @@
       const tr = document.createElement('tr');
       tr.dataset.key = String(r.hole);
       if (r.water) tr.className = 'water';
-      const vals = [r.hole, r.par, r.yards, r.hazards || '—', r.tee_shot || r.tee_plan, r.shot2 || '—', r.shot3 || '—', r.gir_pct + '%', r.expected.toFixed(2), r.plan_note];
+      const cid = dash.params().c_course || 'lakemonticello_gold';
+      const mini = window.gsGreenMini ? window.gsGreenMini(cid, r.hole) : null;
+      // lidar-mapped holes: the green read shrinks to one line and the key becomes the green picture
+      const hz = mini ? [String(r.hazards || '').replace(/\s*Green read \(lidar\):.*$/s, '').trim(), window.gsGreenNote(cid, r.hole)].filter(Boolean).join(' ') : r.hazards;
+      const key = mini ? String(r.plan_note || '').replace(/\s*\(Targets tab\)\.?$/, '').replace(/^Safe spot: /, 'Safe spot ') : r.plan_note;
+      const vals = [r.hole, r.par, r.yards, hz || '—', r.tee_shot || r.tee_plan, r.shot2 || '—', r.shot3 || '—', r.gir_pct + '%', r.expected.toFixed(2), key];
       vals.forEach((v, i) => {
         const td = document.createElement('td'); td.textContent = String(v);
         if (i === 9 || i === 3) td.className = 'wrapcell';
         if (i >= 4 && i <= 6) { td.className = 'shotcell'; if (v === '—') td.classList.add('muted'); }
+        if (i === 9 && mini) { td.classList.add('keycell'); const p = document.createElement('div'); p.textContent = String(v); td.replaceChildren(mini, p); }
         tr.appendChild(td);
       });
       tb.appendChild(tr);

@@ -77,6 +77,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 }
 .gs .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
 .gs .subtab[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.gs td.keycell { min-width: 11rem; }
+.gs td.keycell .greenmini { margin-bottom: 4px; }
 .gs .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 12px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
 .gs .logtext { font: inherit; font-size: var(--cds-font-size-body); padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-width: 10rem; }
 .gs .logshort { min-width: 0; width: 6.5rem; }
@@ -378,12 +380,12 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <thead><tr>
             <th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th>
             <th data-field="hazards">Hazards</th><th data-field="tee_shot">Tee shot</th><th data-field="shot2">2nd shot</th><th data-field="shot3">3rd shot</th>
-            <th data-field="gir_pct">GIR</th><th data-field="expected">Expected</th><th data-field="plan_note">Key</th>
+            <th data-field="gir_pct">GIR</th><th data-field="expected">Expected</th><th data-field="plan_note">Key · green target</th>
           </tr></thead>
-          <tbody data-draw="cardRows"></tbody>
+          <tbody data-draw="cardRows" data-source="card_rows green_targets"></tbody>
         </table>
       </div>
-      <p class="muted">Shaded rows are water holes.</p>
+      <p class="muted">Shaded rows are water holes. Green target (lidar-mapped courses): the ring is her safe spot, the dark-green patch is where she can fire at the flag, the numbers are her buffers in yards (short at the bottom, long at the top, left, right), the arrow points downhill, and red edges fall off. Click a green to open it full size on the Targets tab.</p>
     </div>
 
     <div class="card" id="cardmaps" hidden="">
