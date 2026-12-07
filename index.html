@@ -479,16 +479,16 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <select class="dash-select" data-draw="tgCourseSel" aria-label="Course for the targets" data-source="green_targets"></select>
         </label>
       </section>
-      <p class="muted">DECADE targets worked out for her game, not a tour player's. Each green is measured from USGS 1-meter lidar (slope arrows point downhill; darker is steeper). The green shaded area is where a pin is far enough from every edge to aim straight at it; outside it, aim the buffer distance in from that edge. The ring is the safe spot that stays on the green most often for her spread. Red edges fall off 1.5 ft or more; blue edges have a bank that feeds balls back. The arrow at the bottom is where she comes in from.</p>
+      <p class="muted">DECADE targets worked out for her game, not a tour player's. Each green is measured from USGS lidar (slope arrows point downhill; darker arrows are steeper; slopes are in %, heights in ft, distances in yds). The green shaded area is where a pin is far enough from every edge to aim straight at it; outside it, aim the buffer distance in from that edge. The ring is the safe spot that stays on the green most often for her spread. Red edges fall off 1.5 ft or more; blue edges have a bank that feeds balls back. The arrow at the bottom is where she comes in from.</p>
     </header>
 
     <section class="two" id="tgIntro">
       <div class="card">
         <h2>Her buffer chart</h2>
-        <p class="muted">How far in from an edge to aim when the pin is tucked, by approach distance. Tour = the 5% rule from the DECADE card. Hers comes from her shot spread (about 30 yds wide with 6-iron to 3-wood, 20 with 8- and 9-iron) on every green mapped here.</p>
+        <p class="muted">How far in from an edge to aim when the pin is tucked, by approach distance. Tour = the 5% rule from the DECADE card. Hers comes from her shot spread (about 30 yds wide with 6-iron to 3-wood, 20 yds with 8- and 9-iron) on every green mapped here.</p>
         <div class="wrap">
           <table>
-            <thead><tr><th>Approach</th><th>Tour (5%)</th><th>Hers (typical)</th><th>Hers (worst side)</th><th>Go at the flag</th><th>Holes</th></tr></thead>
+            <thead><tr><th>Approach</th><th>Tour rule (5%)</th><th>Her buffer (typical)</th><th>Her buffer (worst side)</th><th>Go at the flag</th><th>Holes mapped</th></tr></thead>
             <tbody data-draw="tgChart" data-source="green_targets"></tbody>
           </table>
         </div>
@@ -497,7 +497,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
         <h2>How to use it</h2>
         <ul class="notes">
           <li><b>1. Pin sheet:</b> how far is the pin from the nearest edge?</li>
-          <li><b>2. Buffer:</b> read that hole's buffer for that side (S short, L long, ← left, → right).</li>
+          <li><b>2. Buffer:</b> read that hole's buffer in yards for that side (short, long, left or right).</li>
           <li><b>3. Target:</b> pin inside the buffer → aim the buffer distance in from the edge. Pin clears every buffer → go at it.</li>
           <li><b>4. Commit:</b> want the ball to finish on the target, not next to the flag.</li>
           <li><b>Modifiers already built in:</b> water and a fall-off add yards on that side; a bank behind or a flat bail-out side takes yards off.</li>
@@ -519,11 +519,11 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <p class="muted" id="tgPrintNote" hidden="">Pin-sheet card ready. Open <b>Share</b> at the top of the dashboard, then <b>Export</b> and <b>PDF</b>. Pick "Save as PDF" as the printer.</p>
       <div class="wrap">
         <table class="cardplan">
-          <thead><tr><th>Hole</th><th>Par</th><th>In</th><th>Safe spot</th><th>S</th><th>L</th><th>←</th><th>→</th><th>Flag</th></tr></thead>
+          <thead><tr><th>Hole</th><th>Par</th><th>Approach</th><th>Safe spot</th><th>Short</th><th>Long</th><th>Left</th><th>Right</th><th>Go at flag</th></tr></thead>
           <tbody data-draw="tgPinRows" data-source="green_targets"></tbody>
         </table>
       </div>
-      <p class="muted">Buffers in yards from that edge. Flag = share of pin positions where she should aim straight at it.</p>
+      <p class="muted">Short, long, left and right are buffers in yards from that edge. Go at flag = share of pin positions where she should aim straight at it.</p>
     </div>
   </section>
 

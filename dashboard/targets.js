@@ -39,7 +39,7 @@
       const her = hs.length ? Math.round(d3.median(hs.flatMap((r) => [r.buf_short, r.buf_long, r.buf_left, r.buf_right]))) : null;
       const big = hs.length ? Math.round(d3.median(hs, (r) => Math.max(r.buf_short, r.buf_long, r.buf_left, r.buf_right))) : null;
       const tr = document.createElement('tr');
-      [`${D} yds`, String(Math.round(D * 0.05)), her == null ? '—' : String(her), big == null ? '—' : String(big), hs.length ? Math.round(d3.mean(hs, (r) => r.green_light)) + '%' : '—', String(hs.length)].forEach((v) => {
+      [`${D} yds`, `${Math.round(D * 0.05)} yds`, her == null ? '—' : `${her} yds`, big == null ? '—' : `${big} yds`, hs.length ? Math.round(d3.mean(hs, (r) => r.green_light)) + '%' : '—', String(hs.length)].forEach((v) => {
         const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
       });
       tb.appendChild(tr);
@@ -111,12 +111,12 @@
     box.replaceChildren();
     holes().forEach((r) => {
       const c = document.createElement('div'); c.className = 'plancard';
-      const h3 = document.createElement('h3'); h3.textContent = `Hole ${r.hole} · par ${r.par} · ${r.yards} yds · about ${r.approach} in`; c.appendChild(h3);
+      const h3 = document.createElement('h3'); h3.textContent = `Hole ${r.hole} · par ${r.par} · ${r.yards} yds · approach about ${r.approach} yds`; c.appendChild(h3);
       const pills = document.createElement('div'); pills.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0';
       const pill = (t, cls) => { const s = document.createElement('span'); s.textContent = t; s.style.cssText = 'padding:1px 8px;border-radius:999px;border:1px solid var(--color-border-line);font-size:11px;white-space:nowrap'; if (cls) s.className = cls; pills.appendChild(s); };
       pill(`Go at the flag: ${r.green_light}% of pins`, r.green_light >= 70 ? 'good' : r.green_light < 25 ? 'warn' : '');
       pill(`Safe spot holds ${Math.round(100 * r.p_green)}%`);
-      pill(`Buffers S${r.buf_short} L${r.buf_long} ←${r.buf_left} →${r.buf_right}`);
+      pill(`Buffers (yds): short ${r.buf_short} · long ${r.buf_long} · left ${r.buf_left} · right ${r.buf_right}`);
       c.appendChild(pills);
       c.appendChild(greenSvg(r));
       const p1 = document.createElement('p'); const b1 = document.createElement('b'); b1.textContent = 'Target: '; p1.append(b1, document.createTextNode(r.target)); c.appendChild(p1);
@@ -130,7 +130,7 @@
     holes().forEach((r) => {
       const tr = document.createElement('tr');
       const where = String(r.target_short || '').replace(/^Safe spot: /, '').split(' · ')[0];
-      [r.hole, r.par, r.approach, where, r.buf_short, r.buf_long, r.buf_left, r.buf_right, r.green_light + '%'].forEach((v, i) => {
+      [r.hole, r.par, `${r.approach} yds`, where, `${r.buf_short} yds`, `${r.buf_long} yds`, `${r.buf_left} yds`, `${r.buf_right} yds`, r.green_light + '%'].forEach((v, i) => {
         const td = document.createElement('td'); td.textContent = String(v); if (i === 3) td.className = 'wrapcell'; tr.appendChild(td);
       });
       tb.appendChild(tr);
