@@ -151,7 +151,7 @@ dash.calc('tour_rank', {
       const rating = inf.rating == null || inf.rating === '' ? null : Number(inf.rating);
       const c = courses.find((r) => r.course_id === id);
       return {
-        course: c.course + (d3.sum(sim.holes, (h) => h.yards) < 5400 ? ' (no 5,400+ yd tee)' : ''), circuit: inf.circuit || '', yards: d3.sum(sim.holes, (h) => h.yards), par: sim.par, rating,
+        course_id: id, course: c.course + (d3.sum(sim.holes, (h) => h.yards) < 5400 ? ' (no 5,400+ yd tee)' : ''), circuit: inf.circuit || '', yards: d3.sum(sim.holes, (h) => h.yards), par: sim.par, rating,
         slope: inf.slope == null || inf.slope === '' ? null : Number(inf.slope),
         expected: +exp.toFixed(1), vs_par: +(exp - sim.par).toFixed(1),
         gir: +d3.mean(sim.girs).toFixed(1), doubles: +d3.mean(sim.dbls).toFixed(1),
@@ -463,7 +463,7 @@ window.gsFieldRows = (rows) => rows.map((r) => ({
   round_no: Number(r.round_no), to_par: Number(r.score) - Number(r.par),
   posn: parseInt(String(r.pos || '').replace('T', ''), 10) || null,
 }));
-window.gsFsEvent = () => Number(dash.params().fs_event ?? 5);
+window.gsFsEvent = () => Number(dash.params().t_event) || -1;
 window.gsProfile = (rs) => {
   const n = rs.length;
   if (!n) return null;
@@ -790,7 +790,7 @@ dash.calc('tour_holes_cmp', {
     else edge = `Trails the field by ${h.vs_field.toFixed(2)}: front-center target, avoid the short side.`;
     return { hole: h.hole, par: h.par, yards: h.ev_yards, field: h.field, winner: h.winner_tp, gain, birdie: h.field_birdie, dbl: h.field_double, triple: h.field_triple,
       nailah: h.exp_to_par, n_dbl: h.dbl_pct, vs_field: h.vs_field, edge, winner_name: h.winner_name, event: h.event };
-  }),
+  }).map((r, i, a) => ({ ...r, rank: 1 + a.filter((x) => x.field > r.field).length })),
 });
 
 dash.calc('tour_trend', {
@@ -957,7 +957,7 @@ dash.calc('fs_fit', {
       const inf = info.find((r) => r.course_id === id) || {};
       const cnt = (lo, hi) => ap.filter((a) => a >= lo && a < hi).length;
       const byBand = d3.rollups(bands, (v) => v.length, (b) => b).sort((a, b) => b[1] - a[1]);
-      return { course: hs[0].course, circuit: inf.circuit || '', yards: d3.sum(hs, (h) => Number(h.yards)),
+      return { course_id: id, course: hs[0].course, circuit: inf.circuit || '', yards: d3.sum(hs, (h) => Number(h.yards)),
         short: cnt(0, 110), mid: cnt(110, 140), long: cnt(140, 9999), avg_approach: Math.round(d3.mean(ap)),
         common: byBand.slice(0, 2).map(([b, n]) => `${window.gsBands[b][2]} (${n})`).join(', '),
         gap: +d3.sum(bands, (b) => gap(b)).toFixed(1) };
