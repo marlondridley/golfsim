@@ -110,7 +110,7 @@
   dash.draw('tgHoles', (box) => {
     box.replaceChildren();
     holes().forEach((r) => {
-      const c = document.createElement('div'); c.className = 'plancard';
+      const c = document.createElement('div'); c.className = 'plancard'; c.id = `tg-h${r.hole}`;
       const h3 = document.createElement('h3'); h3.textContent = `Hole ${r.hole} · par ${r.par} · ${r.yards} yds · approach about ${r.approach} yds`; c.appendChild(h3);
       const pills = document.createElement('div'); pills.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0';
       const pill = (t, cls) => { const s = document.createElement('span'); s.textContent = t; s.style.cssText = 'padding:1px 8px;border-radius:999px;border:1px solid var(--color-border-line);font-size:11px;white-space:nowrap'; if (cls) s.className = cls; pills.appendChild(s); };
@@ -124,6 +124,94 @@
       box.appendChild(c);
     });
   });
+
+  // compact green for the caddie card: outline, go zone, fall-offs, the safe spot, the overall slope and the four buffers
+  window.gsGreenMini = (cid, hole) => {
+    const r = rowsAll().find((x) => x.course_id === cid && Number(x.hole) === Number(hole));
+    if (!r) return null;
+    const outline = J(r.outline), drops = J(r.edge_drop);
+    if (outline.length < 3) return null;
+    const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
+    const gx0 = Math.min(...xs), gx1 = Math.max(...xs), gy0 = Math.min(...ys), gy1 = Math.max(...ys);
+    const span = Math.max(gx1 - gx0, gy1 - gy0), S = 70 / span, M = 16;
+    const W = (gx1 - gx0) * S + 2 * M, H = (gy1 - gy0) * S + 2 * M;
+    const X = (x) => M + (x - gx0) * S, Y = (y) => M + (gy1 - y) * S;
+    const svg = el('svg', { viewBox: `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`, width: W.toFixed(0), height: H.toFixed(0), role: 'img', 'aria-label': `Hole ${r.hole} green target` });
+    svg.style.display = 'block';
+    const path = (p) => 'M' + p.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join('L') + 'Z';
+    el('path', { d: path(outline), fill: '#8fc46b', stroke: '#4f7d32', 'stroke-width': 1 }, svg);
+    const inG = (x, y) => pip([x, y], outline);
+    const dist = (x, y, u, v) => { let k = 0; while (inG(x + (k + 1) * u, y + (k + 1) * v) && k < 80) k++; return k + 1; };
+    for (let y = Math.ceil(gy0); y <= gy1; y += 2) for (let x = Math.ceil(gx0); x <= gx1; x += 2) {
+      if (!inG(x, y)) continue;
+      if (dist(x, y, 0, -1) >= r.buf_short && dist(x, y, 0, 1) >= r.buf_long && dist(x, y, -1, 0) >= r.buf_left && dist(x, y, 1, 0) >= r.buf_right)
+        el('rect', { x: X(x - 1), y: Y(y + 1), width: 2 * S, height: 2 * S, fill: '#2e7d32', opacity: 0.35 }, svg);
+    }
+    outline.forEach((p, i) => {
+      const q = outline[(i + 1) % outline.length], d = drops[i];
+      if (d == null || (d < 1.5 && d > -1.2)) return;
+      el('line', { x1: X(p[0]), y1: Y(p[1]), x2: X(q[0]), y2: Y(q[1]), stroke: d >= 1.5 ? '#c62828' : '#1565c0', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, svg);
+    });
+    // overall slope: tilt_fb > 0 falls toward the front, tilt_lr > 0 is higher on the right (falls left)
+    const fb = Number(r.tilt_fb) || 0, lr = Number(r.tilt_lr) || 0, s = Math.hypot(fb, lr);
+    if (s >= 1.2) {
+      const ux = -lr / s, uy = -fb / s, cx = X((gx0 + gx1) / 2), cy = Y((gy0 + gy1) / 2), L = 14;
+      const ax = cx - ux * L / 2, ay = cy + uy * L / 2, bx = cx + ux * L / 2, by = cy - uy * L / 2, ang = Math.atan2(by - ay, bx - ax);
+      el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: '#333', 'stroke-width': 1.5 }, svg);
+      el('path', { d: `M${bx},${by}L${bx - 5 * Math.cos(ang - 0.5)},${by - 5 * Math.sin(ang - 0.5)}L${bx - 5 * Math.cos(ang + 0.5)},${by - 5 * Math.sin(ang + 0.5)}Z`, fill: '#333' }, svg);
+    }
+    el('circle', { cx: X(r.safe_x), cy: Y(r.safe_y), r: 5, fill: 'none', stroke: '#111', 'stroke-width': 1.5 }, svg);
+    el('circle', { cx: X(r.safe_x), cy: Y(r.safe_y), r: 1.6, fill: '#111' }, svg);
+    const lab = (x, y, t, anchor) => { const e = el('text', { x, y, 'font-size': 9, 'text-anchor': anchor || 'middle', 'dominant-baseline': 'middle', fill: 'currentColor' }, svg); e.textContent = t; };
+    lab(W / 2, H - 6, String(r.buf_short)); lab(W / 2, 7, String(r.buf_long)); lab(3, H / 2, String(r.buf_left), 'start'); lab(W - 3, H / 2, String(r.buf_right), 'end');
+    const box = document.createElement('div');
+    box.className = 'greenmini';
+    box.title = `Hole ${r.hole}: ring = safe spot; shaded = fire at the flag; numbers = buffers in yds (short, long, left, right); arrow = downhill. Click for the full green on the Targets tab.`;
+    box.style.cssText = 'display:inline-flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--color-fg-muted)';
+    box.appendChild(svg);
+    const cap = document.createElement('span');
+    cap.style.cssText = 'font-size:10px;white-space:nowrap';
+    cap.textContent = `Flag ${r.green_light}%${s >= 1.2 ? ` · ${s.toFixed(1)}% slope` : ' · flat'}`;
+    box.appendChild(cap);
+    box.onclick = () => window.gsOpenGreen(cid, r.hole);
+    return box;
+  };
+
+  // the greens page has no tab of its own: the caddie card opens it at a course and hole
+  window.gsOpenGreen = (cid, hole) => {
+    dash.setParams({ tg_course: cid });
+    if (window.gsShowTab) window.gsShowTab('targets');
+    setTimeout(() => {
+      const t = hole ? document.getElementById(`tg-h${hole}`) : document.getElementById('targets');
+      if (!t) return;
+      t.scrollIntoView({ block: 'start' });
+      if (hole) { t.style.outline = '2px solid var(--color-fg)'; setTimeout(() => { t.style.outline = ''; }, 2500); }
+    }, 300);
+  };
+  dash.draw('tGreensBtn', (b) => {
+    const cid = dash.params().c_course || 'lakemonticello_gold';
+    b.hidden = !rowsAll().some((r) => r.course_id === cid);
+    b.onclick = () => window.gsOpenGreen(cid, 0);
+  });
+  const back = document.getElementById('tgBack');
+  if (back) back.addEventListener('click', () => { if (window.gsShowTab) window.gsShowTab('card'); });
+
+  // one-line green note for the caddie card, from the lidar read
+  window.gsGreenNote = (cid, hole) => {
+    const r = rowsAll().find((x) => x.course_id === cid && Number(x.hole) === Number(hole));
+    if (!r) return '';
+    const fb = Number(r.tilt_fb) || 0, lr = Number(r.tilt_lr) || 0, parts = [];
+    if (Math.abs(fb) >= 1.2) parts.push(`${fb > 0 ? 'back-to-front' : 'away from her'} ${Math.abs(fb).toFixed(1)}%`);
+    if (Math.abs(lr) >= 1.2) parts.push(`${lr > 0 ? 'right-to-left' : 'left-to-right'} ${Math.abs(lr).toFixed(1)}%`);
+    let t = `Green ${r.deep}×${r.wide} yds, ${parts.length ? 'falls ' + parts.join(' and ') : 'fairly flat'}.`;
+    const read = String(r.read || '');
+    const dm = read.match(/Drops off the edge: (.*?)\.(?:\s|$)/);
+    if (dm) t += ` Falls away ${dm[1].replace(/[\d.]+ ft /g, '').replace(/, ([^,]*)$/, ' and $1')}.`;
+    if (/False front/.test(read)) t += ' False front.';
+    const bm = read.match(/Bank ([a-z ]+?) that feeds/);
+    if (bm) t += ` Bank ${bm[1]} feeds back.`;
+    return t;
+  };
 
   dash.draw('tgPinRows', (tb) => {
     tb.replaceChildren();

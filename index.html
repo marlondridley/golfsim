@@ -75,6 +75,10 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   .gs.print-table td.shotcell { min-width: 0; }
   #tShot, #tPrint, #tPrintNote, #tShotBox { display: none !important; }
 }
+.gs .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.gs .subtab[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.gs td.keycell { min-width: 11rem; }
+.gs td.keycell .greenmini { margin-bottom: 4px; }
 .gs .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 12px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
 .gs .logtext { font: inherit; font-size: var(--cds-font-size-body); padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-width: 10rem; }
 .gs .logshort { min-width: 0; width: 6.5rem; }
@@ -95,9 +99,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   <nav class="tabs" role="tablist" aria-label="Pages">
     <button class="tab" role="tab" data-tab="sim" aria-selected="true">Simulator</button>
     <button class="tab" role="tab" data-tab="card" aria-selected="false">Caddie card</button>
-    <button class="tab" role="tab" data-tab="targets" aria-selected="false">Targets</button>
-    <button class="tab" role="tab" data-tab="tour" aria-selected="false">Tour courses</button>
-    <button class="tab" role="tab" data-tab="field" aria-selected="false">Field scoring</button>
+    <button class="tab" role="tab" data-tab="tour" aria-selected="false">Tournaments</button>
     <button class="tab" role="tab" data-tab="log" aria-selected="false">Log a round</button>
   </nav>
   <section class="page" id="sim">
@@ -263,6 +265,36 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <p class="muted" id="logSaved" hidden="">Saved.</p>
     </div>
 
+    <div class="card" id="goalcard">
+      <h2>Goal: shoot <span data-draw="goalScoreTxt">74</span></h2>
+      <p class="lede" data-draw="goalLede" data-source="goal_plan goal_rounds"></p>
+      <section class="controls">
+        <label>Goal score
+          <select class="dash-select" id="goalScore" aria-label="Goal score">
+            <option value="72">72</option><option value="73">73</option><option value="74">74</option><option value="75">75</option><option value="76">76</option><option value="78">78</option>
+          </select>
+        </label>
+        <label>By <input id="goalDate" type="date" class="logtext" aria-label="Goal date"></label>
+      </section>
+      <div class="chart" data-draw="goalChart" data-source="goal_plan goal_rounds" style="min-height:230px"></div>
+      <h2 style="margin-top:var(--cds-gap-md)">Checkpoints</h2>
+      <div class="wrap">
+        <table data-source="goal_plan" data-row-key="date">
+          <thead><tr><th data-field="label">Checkpoint</th><th data-field="target">Target vs rating</th><th data-field="score">About (typical course)</th><th data-field="rounds">Rounds counted</th><th data-field="avg">Her average</th><th data-field="status">Status</th></tr></thead>
+          <tbody data-draw="goalRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Scores are measured against the course rating (score minus rating), so a 78 on a hard course and a 76 on an easy one compare fairly. The path starts where the simulator puts her today and runs straight to the goal. Each checkpoint averages the finished 18-hole rounds logged since the one before: on track within 1 stroke of the target, close within 3. Enter the tee and rating when you log a round; if you leave the rating blank, the course's published women's rating is used.</p>
+      <details style="margin-top:var(--cds-gap-sm)"><summary class="muted">Every round against the goal</summary>
+        <div class="wrap">
+          <table class="cardplan">
+            <thead><tr><th>Date</th><th>Course</th><th>Holes</th><th>Score</th><th>Rating</th><th>vs rating</th><th>Target that day</th><th>GIR</th><th>Putts</th><th>Penalties</th></tr></thead>
+            <tbody data-draw="goalRoundRows" data-source="goal_rounds goal_plan"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
     <div class="card" id="loground">
       <h2>1 · Round</h2>
       <section class="controls">
@@ -363,6 +395,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0">Caddie Card</h2>
         <div style="display:flex;gap:6px">
+          <button class="btn" type="button" data-draw="tGreensBtn" data-source="green_targets" hidden="">Greens &amp; pin sheet</button>
           <button class="btn" id="tShot" type="button">Screenshot (PNG)</button>
           <button class="btn" id="tPrint" type="button">Print / save as PDF</button>
         </div>
@@ -377,12 +410,12 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <thead><tr>
             <th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th>
             <th data-field="hazards">Hazards</th><th data-field="tee_shot">Tee shot</th><th data-field="shot2">2nd shot</th><th data-field="shot3">3rd shot</th>
-            <th data-field="gir_pct">GIR</th><th data-field="expected">Expected</th><th data-field="plan_note">Key</th>
+            <th data-field="gir_pct">GIR</th><th data-field="expected">Expected</th><th data-field="plan_note">Key · green target</th>
           </tr></thead>
-          <tbody data-draw="cardRows"></tbody>
+          <tbody data-draw="cardRows" data-source="card_rows green_targets"></tbody>
         </table>
       </div>
-      <p class="muted">Shaded rows are water holes.</p>
+      <p class="muted">Shaded rows are water holes. Green target (lidar-mapped courses): the ring is her safe spot, the dark-green patch is where she can fire at the flag, the numbers are her buffers in yards (short at the bottom, long at the top, left, right), the arrow points downhill, and red edges fall off. Click a green to open it full size on the Targets tab.</p>
     </div>
 
     <div class="card" id="cardmaps" hidden="">
@@ -472,6 +505,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 
   <section class="page" id="targets" hidden="">
     <header id="tgHead">
+      <button class="btn" id="tgBack" type="button" style="align-self:flex-start;margin-bottom:6px">← Back to the caddie card</button>
       <h1>Targets</h1>
       <p class="lede" data-draw="tgLede" data-source="green_targets"></p>
       <section class="controls">
@@ -529,23 +563,13 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 
   <section class="page" id="tour" hidden="">
     <header>
-      <h1>Tour courses: PKBGT and VSGA Junior Circuit</h1>
-      <p class="lede">The Virginia, West Virginia and Maryland courses on her PKBGT / Mid-Atlantic schedule and the VSGA Junior Golf Circuit (Circuit column), simulated at a <b data-draw="tDrive">—</b>-yard drive from the tee nearest 5,600 yards. Easiest for her (lowest score over par) is first.</p>
-      <p class="lede"><b>Tee rule: she only plays tees of 5,400 yards or more.</b> Every course here uses the tee nearest 5,600 yards that meets it (Twin Lakes Lakes plays Gold, 5,847; Gauntlet plays Green, 5,843). A course marked "no 5,400+ yd tee" has no tee that long (Regency is a 4,081-yd executive course).</p>
-      <p class="muted">The model knows yardage, par and her game, not water, bunkers or green speed. Rating and slope capture those, so read the two together: a course near the top with a high rating or slope plays harder than its length suggests. Pick any course in the Simulator's course menu for a hole-by-hole view.</p>
+      <h1>Tournaments</h1>
+      <nav class="subtabs" aria-label="Tournaments views">
+        <button type="button" class="btn subtab" data-sub="tour" aria-pressed="true">Tournament</button>
+        <button type="button" class="btn subtab" data-sub="field" aria-pressed="false">How she compares</button>
+      </nav>
+      <p class="lede">Pick a tournament: the score tiles, the winner-vs-field charts, the hole-by-hole table, the champion's profile and the momentum table all switch to it. Nailah's numbers are the simulator at a <b data-draw="tDrive">—</b>-yard drive (set on the Simulator page). "How she compares" ranks every course for her and sets her game against the girls she'll play.</p>
     </header>
-    <div class="card" id="tourtable">
-      <div class="wrap">
-        <table data-source="tour_rank" data-row-key="course">
-          <thead><tr>
-            <th data-field="course">Course · tee</th><th data-field="circuit">Circuit</th><th data-field="yards">Yds</th><th data-field="par">Par</th><th data-field="rating">Rating (W)</th><th data-field="slope">Slope (W)</th>
-            <th data-field="expected">Expected</th><th data-field="vs_par">vs par</th><th data-field="gir">GIR</th><th data-field="doubles">Double+</th><th data-field="long_approaches">Long approaches</th>
-          </tr></thead>
-          <tbody data-draw="tourRows"></tbody>
-        </table>
-      </div>
-      <p class="muted">Long approaches: holes where her average shot into the green is over 150 yards. VSGA courses use the course's own tee of 5,400+ yards nearest 5,600 from the public scorecard; check the event's posted girls' tee before the round, since the circuit may set its own. A dash under rating means no women's rating is published for that tee.</p>
-    </div>
     <div class="card" id="tourboard">
       <h2>Tournament board</h2>
       <p class="muted">Click a tournament: the leaderboard, the course and every hole below switch to it. Pick a course on its own to see any course with no tournament yet.</p>
@@ -588,14 +612,14 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <p class="muted">Field, Winner and Nailah are average to par per hole. Winner gain is strokes per round the winner beat the field on those holes. Double+ per 25 yds is how many percentage points the blow-up rate rises for each 25 yards of length.</p>
         </div>
       </section>
-      <h2 style="margin-top:var(--cds-gap-md)">Every hole: where Nailah can beat expectations</h2>
+      <h2 style="margin-top:var(--cds-gap-md)">Every hole: field, winner and Nailah</h2>
       <div class="wrap">
         <table data-source="tour_holes_cmp" data-row-key="hole">
-          <thead><tr><th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th><th data-field="field">Field</th><th data-field="winner">Winner</th><th data-field="gain">Winner gain</th><th data-field="birdie">Field birdie</th><th data-field="dbl">Field double+</th><th data-field="nailah">Nailah</th><th data-field="n_dbl">Her double+</th><th data-field="edge">How she plays it better</th></tr></thead>
+          <thead><tr><th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th><th data-field="rank">Rank</th><th data-field="field">Field</th><th data-field="winner">Winner</th><th data-field="gain">Winner gain</th><th data-field="birdie">Field birdie</th><th data-field="dbl">Field double+</th><th data-field="nailah">Nailah</th><th data-field="n_dbl">Her double+</th><th data-field="edge">How she plays it</th></tr></thead>
           <tbody data-draw="tCmpRows"></tbody>
         </table>
       </div>
-      <p class="muted">Shaded rows are blow-up holes (20%+ double or worse). Nailah's numbers are the simulator at her driver distance playing the plans in the hole cards below. Most pasted leaderboards list only the leaders, so "field" here means those players.</p>
+      <p class="muted">Rank 1 is the hole the field found hardest. Shaded rows are blow-up holes (20%+ double or worse). Nailah's numbers are the simulator at her driver distance playing her course-management plan. Click a hole number to open it on the Caddie card. Most pasted leaderboards list only the leaders, so "field" here means those players.</p>
       <details style="margin-top:var(--cds-gap-sm)"><summary class="muted">Leaderboard with Nailah projected</summary>
         <p class="lede" data-draw="tBoardTxt" data-source="tour_board"></p>
         <div class="wrap">
@@ -607,67 +631,50 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       </details>
     </div>
 
-    <div class="card" id="tourholes">
-      <h2>Hole by hole: winner, field and Nailah</h2>
-      <p class="lede" data-draw="tDetailTxt" data-source="tour_detail"></p>
-      <p class="muted">Each hole: what the winner and the field scored there, her expected score, par-or-better and double chances, and the plan her distances call for. The bar is the hole from tee to green split into her shots. "Green if going for it" is the simulator's green-hit rate from that distance: under 40% means aim front-center and play for a chip-and-putt par. When the green is out of reach in two, the plan lays up to a full wedge rather than hitting the longest club and leaving an awkward 40–80-yd half shot. "For birdie" is the extra distance she'd need.</p>
-      <div class="plangrid" data-draw="tHoles" data-source="tour_detail"></div>
-    </div>
-
-    <details class="card" id="tournotes">
-      <summary>Courses not included</summary>
-      <ul class="notes">
-        <li><b>Maryland, for later:</b> Naval Academy, Preserve at Eisenhower, Swan Point, PB Dye and Pine Ridge. (Woodmore, Enterprise, Blue Mash, Crofton, Rattlewood, Argyle and University of Maryland are now included.)</li>
-        <li><b>Fairfax White/Blue</b> is included from its event card (Green tee, 5,601 yds), but the club isn't identified, so its hole handicaps are the field's difficulty order from that event. Tell me the club to swap in the real card.</li>
-        <li><b>Kingsmill</b> was removed at your request; its VSGA girls' event stays in Field scoring without hole yardages.</li>
-        <li>Regency at Dominion Valley is a par-62 executive course (4,081 yds at its longest tee), so its score isn't comparable with the others.</li>
-      </ul>
-    </details>
-  </section>
-
-  <section class="page" id="field" hidden="">
-    <header>
-      <h1>Field scoring: how girls score at these courses</h1>
-      <p class="lede">Hole-by-hole scores from VSGA Junior Golf Circuit, MAPGA and other junior girls' leaderboards, with Nailah's own rounds alongside. Pick a tournament to see which holes played hardest, how the winner won, and how each player's round moved across the turn.</p>
-      <p class="muted">Source: Golf Genius leaderboards (top finishers only), stored in scores.db in Documents\courses. Add events by pasting more results. Where the girls' par differs from the men's card, the extra par 5s are inferred from the scores: Richmond CC hole 12, Rattlewood hole 2, Argyle holes 16 and 18. The Laurel Hill VSGA event and Rattlewood posted only the front nine.</p>
-      <section class="controls">
-        <label>Tournament
-          <select class="dash-select" data-draw="fsEventSel" aria-label="Tournament" data-source="fs_events"></select>
-        </label>
-      </section>
-    </header>
-
-    <div class="card" id="fsdiff">
-      <h2>Hole difficulty index</h2>
-      <p class="muted">Average score to par on each hole for the players listed. Red bars are the three hardest holes, green the three easiest. Use it to plan where to play safe and where to attack.</p>
-      <div class="chart" data-draw="fsDiffChart" data-source="fs_difficulty"></div>
-      <div class="wrap">
-        <table data-source="fs_difficulty" data-row-key="hole">
-          <thead><tr><th data-field="hole">Hole</th><th data-field="par">Par</th><th data-field="yards">Yds</th><th data-field="rank">Rank</th><th data-field="field">Field</th><th data-field="top3">Top 3</th><th data-field="winner">Winner</th><th data-field="birdie_pct">Birdie</th><th data-field="double_pct">Double+</th><th data-field="plan">Game plan</th></tr></thead>
-          <tbody data-draw="fsDiffRows"></tbody>
-        </table>
-      </div>
-      <p class="muted">Yds is the hole length from her tee on the course list. Hazards come from the caddie card's researched notes; a dash means that hole has not been researched yet.</p>
-    </div>
-
-    <div class="card" id="fsdistance">
-      <h2>Distance and difficulty</h2>
-      <p class="muted" data-draw="fsDistTxt" data-source="fs_distance"></p>
-      <div class="chart" data-draw="fsDistChart" data-source="fs_difficulty"></div>
-      <div class="wrap">
-        <table data-source="fs_distance" data-row-key="par">
-          <thead><tr><th data-field="par">Par</th><th data-field="holes">Holes</th><th data-field="shortest">Shortest (field)</th><th data-field="longest">Longest (field)</th><th data-field="per25">Per 25 yds</th><th data-field="r">r</th><th data-field="strength">Length explains it?</th></tr></thead>
-          <tbody data-draw="fsDistRows"></tbody>
-        </table>
-      </div>
-      <p class="muted">A hole that sits well above the others of its par at a similar length is hard for a reason other than distance: check its hazards before the round.</p>
-    </div>
-
     <div class="card" id="fschamp">
       <h2>Champion scoring profile</h2>
       <p class="lede" data-draw="fsChampTxt" data-source="fs_champ"></p>
       <p class="muted">Strokes per round the winner gained on the rest of the players listed, split by par type and by nine.</p>
     </div>
+
+    <div class="card" id="fsmom">
+      <h2>Front-nine vs back-nine momentum</h2>
+      <p class="muted">Each 18-hole round in the chosen tournament. Swing is back minus front: red when a player lost 3+ strokes after the turn, green when she gained 2+. Closing 3 is holes 16–18.</p>
+      <div class="wrap">
+        <table data-source="fs_momentum" data-row-key="key">
+          <thead><tr><th data-field="player">Player</th><th data-field="pos">Pos</th><th data-field="round">Round</th><th data-field="front">Front</th><th data-field="back">Back</th><th data-field="swing">Swing</th><th data-field="closing3">Closing 3</th><th data-field="bounce">Bounce-back</th></tr></thead>
+          <tbody data-draw="fsMomRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="field" hidden="">
+    <header>
+      <h1>Tournaments</h1>
+      <nav class="subtabs" aria-label="Tournaments views">
+        <button type="button" class="btn subtab" data-sub="tour" aria-pressed="true">Tournament</button>
+        <button type="button" class="btn subtab" data-sub="field" aria-pressed="false">How she compares</button>
+      </nav>
+      <p class="lede">How Nailah stacks up across every course and every girls' tournament in the database: which courses suit her, how her scoring compares with state, regional and national leaders, and where her shots into the green gain or lose strokes.</p>
+      <p class="muted">Source: Golf Genius leaderboards (top finishers only), stored in scores.db in Documents\courses. Add events by pasting more results. Where the girls' par differs from the men's card, the extra par 5s are inferred from the scores.</p>
+    </header>
+
+    <div class="card" id="tourtable">
+      <h2>Courses ranked for Nailah</h2>
+      <p class="muted">Every course on her PKBGT / Mid-Atlantic, VSGA and MAPGA schedule, simulated at a <b data-draw="tDrive2">—</b>-yard drive from the tee nearest 5,600 yards (she only plays tees of 5,400 yards or more; a course marked "no 5,400+ yd tee" has none that long). Easiest for her is first. Click a course to open its tournament.</p>
+      <div class="wrap">
+        <table data-source="tour_rank" data-row-key="course">
+          <thead><tr>
+            <th data-field="course">Course · tee</th><th data-field="circuit">Circuit</th><th data-field="yards">Yds</th><th data-field="par">Par</th><th data-field="rating">Rating (W)</th><th data-field="slope">Slope (W)</th>
+            <th data-field="expected">Expected</th><th data-field="vs_par">vs par</th><th data-field="gir">GIR</th><th data-field="doubles">Double+</th><th data-field="approaches">Approaches in (short / mid / long)</th><th data-field="fit">Fit: vs top 3</th>
+          </tr></thead>
+          <tbody data-draw="tourRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">The model knows yardage, par and her game, not water, bunkers or green speed; rating and slope capture those, so a course near the top with a high rating or slope plays harder than its length suggests. Approaches in: how many of her 18 shots into the green are short (under 110 yds), mid (110–140) or long (140+). Fit: strokes per round she would give up to the top-3 finishers from that mix of distances, using her distance performance below (green 3 or fewer, amber 3–6, red 6+). A dash under rating means no women's rating is published for that tee. VSGA courses use the course's own tee; check the event's posted girls' tee before the round.</p>
+    </div>
+
 
     <div class="card" id="fsbench">
       <h2>Performance benchmarks</h2>
@@ -718,13 +725,6 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <div data-draw="fsDots" data-source="fs_heat"></div>
     </div>
 
-    <div class="card" id="fsfit">
-      <h2>Course fit for Nailah</h2>
-      <p class="muted">Each course at her driver distance: the approaches it leaves her (short under 110 yds, mid 110–140, long 140+), and the strokes per round she would give up to the top 3 from that mix of distances, using her distance profile above. Lowest first = best fit. This reads distance only; hazards and greens are on the Caddie card, and the estimate firms up as she logs more rounds.</p>
-      <div data-draw="fsFitChart" data-source="fs_fit"></div>
-      <p class="muted">Bar colors: green = best fit (3 or fewer strokes a round behind the top 3), amber = OK (3–6), red = tough (6+). Shaded rows are her home and local courses. Hover a course for its most common approach distances.</p>
-    </div>
-
     <div class="card" id="fsplayers">
       <h2>Blow-up and volatility tracker</h2>
       <p class="muted">Every player across all her rounds in the database. "Blow-up driven" = 1.5+ doubles or worse per 18 (compounding mistakes); "Bogey grind" = 6+ bogeys per 18 with few blow-ups (ball-striking); "Steady" = few of either. Spread is the standard deviation of hole scores to par.</p>
@@ -739,17 +739,6 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       </div>
     </div>
 
-    <div class="card" id="fsmom">
-      <h2>Front-nine vs back-nine momentum</h2>
-      <p class="muted">Each 18-hole round in the chosen tournament. Swing is back minus front: red when a player lost 3+ strokes after the turn, green when she gained 2+. Closing 3 is holes 16–18.</p>
-      <div class="wrap">
-        <table data-source="fs_momentum" data-row-key="key">
-          <thead><tr><th data-field="player">Player</th><th data-field="pos">Pos</th><th data-field="round">Round</th><th data-field="front">Front</th><th data-field="back">Back</th><th data-field="swing">Swing</th><th data-field="closing3">Closing 3</th><th data-field="bounce">Bounce-back</th></tr></thead>
-          <tbody data-draw="fsMomRows"></tbody>
-        </table>
-      </div>
-    </div>
-
     <details class="card" id="fsevents">
       <summary>Tournaments in the database</summary>
       <div class="wrap">
@@ -758,6 +747,16 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <tbody data-draw="fsEventRows"></tbody>
         </table>
       </div>
+    </details>
+
+    <details class="card" id="tournotes">
+      <summary>Courses not included</summary>
+      <ul class="notes">
+        <li><b>Maryland, for later:</b> Naval Academy, Preserve at Eisenhower, Swan Point, PB Dye and Pine Ridge. (Woodmore, Enterprise, Blue Mash, Crofton, Rattlewood, Argyle and University of Maryland are now included.)</li>
+        <li><b>Fairfax White/Blue</b> is included from its event card (Green tee, 5,601 yds), but the club isn't identified, so its hole handicaps are the field's difficulty order from that event. Tell me the club to swap in the real card.</li>
+        <li><b>Kingsmill</b> was removed at your request; its VSGA girls' event stays in Field scoring without hole yardages.</li>
+        <li>Regency at Dominion Valley is a par-62 executive course (4,081 yds at its longest tee), so its score isn't comparable with the others.</li>
+      </ul>
     </details>
   </section>
 
@@ -768,6 +767,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 <script src="dashboard/page.js"></script>
 <script src="dashboard/log.js"></script>
 <script src="dashboard/targets.js"></script>
+<script src="dashboard/goal.js"></script>
 <style>
 @media print {
   .gs.print-targets #card { display: none !important; }

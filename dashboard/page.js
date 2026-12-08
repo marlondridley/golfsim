@@ -434,12 +434,18 @@
       .on('pointerleave', () => tip.style('opacity', 0));
   });
   // tabs
+  let lastSub = 'tour';
   const showTab = (id) => {
     document.querySelectorAll('.gs .page').forEach((p) => { p.hidden = p.id !== id; });
-    document.querySelectorAll('.gs .tab').forEach((t) => { t.setAttribute('aria-selected', t.dataset.tab === id ? 'true' : 'false'); });
+    if (id === 'tour' || id === 'field') lastSub = id;
+    const top = id === 'field' ? 'tour' : id === 'targets' ? 'card' : id;
+    document.querySelectorAll('.gs .tab').forEach((t) => { t.setAttribute('aria-selected', t.dataset.tab === top ? 'true' : 'false'); });
+    document.querySelectorAll('.gs .subtab').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.sub === id ? 'true' : 'false'); });
     dash.setLink(id);
   };
-  document.querySelectorAll('.gs .tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+  document.querySelectorAll('.gs .tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab === 'tour' ? lastSub : t.dataset.tab)));
+  document.querySelectorAll('.gs .subtab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.sub)));
+  window.gsShowTab = showTab;
   const h = (location.hash || '').replace('#', '');
   if (['sim', 'card', 'targets', 'tour', 'field', 'scratch', 'log'].includes(h)) showTab(h);
 
@@ -491,11 +497,17 @@
       const tr = document.createElement('tr');
       tr.dataset.key = String(r.hole);
       if (r.water) tr.className = 'water';
-      const vals = [r.hole, r.par, r.yards, r.hazards || '—', r.tee_shot || r.tee_plan, r.shot2 || '—', r.shot3 || '—', r.gir_pct + '%', r.expected.toFixed(2), r.plan_note];
+      const cid = dash.params().c_course || 'lakemonticello_gold';
+      const mini = window.gsGreenMini ? window.gsGreenMini(cid, r.hole) : null;
+      // lidar-mapped holes: the green read shrinks to one line and the key becomes the green picture
+      const hz = mini ? [String(r.hazards || '').replace(/\s*Green read \(lidar\):.*$/s, '').trim(), window.gsGreenNote(cid, r.hole)].filter(Boolean).join(' ') : r.hazards;
+      const key = mini ? String(r.plan_note || '').replace(/\s*\(Targets tab\)\.?$/, '').replace(/^Safe spot: /, 'Safe spot ') : r.plan_note;
+      const vals = [r.hole, r.par, r.yards, hz || '—', r.tee_shot || r.tee_plan, r.shot2 || '—', r.shot3 || '—', r.gir_pct + '%', r.expected.toFixed(2), key];
       vals.forEach((v, i) => {
         const td = document.createElement('td'); td.textContent = String(v);
         if (i === 9 || i === 3) td.className = 'wrapcell';
         if (i >= 4 && i <= 6) { td.className = 'shotcell'; if (v === '—') td.classList.add('muted'); }
+        if (i === 9 && mini) { td.classList.add('keycell'); const p = document.createElement('div'); p.textContent = String(v); td.replaceChildren(mini, p); }
         tr.appendChild(td);
       });
       tb.appendChild(tr);
@@ -504,15 +516,33 @@
 
   // tour courses page
   dash.draw('tDrive', (el) => { el.textContent = String(dash.params().drive ?? 190); });
+  dash.draw('tDrive2', (el) => { el.textContent = String(dash.params().drive ?? 190); });
+  // one course pick drives every tournament view: open the course's biggest tournament
+  window.gsPickCourse = (cid) => {
+    const ev = dash.data('tour_events');
+    const here = ev.status === 'ok' ? ev.data.filter((e) => e.course_id === cid).sort((a, b) => b.rows - a.rows) : [];
+    dash.setParams({ t_course: cid, t_event: here.length ? here[0].event_id : 0 });
+  };
   dash.draw('tourRows', (tb) => {
-    const d = dash.data('tour_rank');
+    const d = dash.data('tour_rank'), fd = dash.data('fs_fit');
+    const fit = fd.status === 'ok' ? fd.data : [];
     tb.replaceChildren();
     if (d.status !== 'ok') return;
     d.data.forEach((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = r.course;
-      const vals = [r.course, r.circuit || '—', r.yards, r.par, r.rating == null ? '—' : r.rating.toFixed(1), r.slope ?? '—', r.expected.toFixed(1), '+' + r.vs_par.toFixed(1), r.gir.toFixed(1), r.doubles.toFixed(1), r.long_approaches];
-      vals.forEach((v, i) => { const td = document.createElement('td'); td.textContent = String(v); if (i === 0) td.className = 'wrapcell'; tr.appendChild(td); });
+      const f = fit.find((x) => x.course_id === r.course_id);
+      const vals = [r.course, r.circuit || '—', r.yards, r.par, r.rating == null ? '—' : r.rating.toFixed(1), r.slope ?? '—', r.expected.toFixed(1), '+' + r.vs_par.toFixed(1), r.gir.toFixed(1), r.doubles.toFixed(1),
+        f ? `${f.short} / ${f.mid} / ${f.long}` : '—', f ? sgn(f.gap, 1) : '—'];
+      vals.forEach((v, i) => {
+        const td = document.createElement('td'); td.textContent = String(v);
+        if (i === 0) td.className = 'wrapcell';
+        if (i === 11 && f) { td.style.color = f.gap <= 3 ? 'var(--color-ok)' : f.gap <= 6 ? 'var(--color-warn)' : 'var(--color-bad)'; td.style.fontWeight = '600'; }
+        tr.appendChild(td);
+      });
+      tr.style.cursor = 'pointer';
+      tr.title = 'Open this course on the Tournament view';
+      tr.onclick = () => { window.gsPickCourse(r.course_id); window.gsShowTab('tour'); document.getElementById('tour').scrollIntoView(); };
       tb.appendChild(tr);
     });
   });
@@ -577,7 +607,7 @@
     const g = d3.groups(c.status === 'ok' ? c.data : [], (r) => r.course_id).filter(([, hs]) => hs.length === 18);
     el.replaceChildren(...g.sort((a, b) => a[1][0].course.localeCompare(b[1][0].course)).map(([id, hs]) => new Option(hs[0].course, id)));
     el.value = dash.params().t_course || 'danville_white';
-    el.onchange = () => dash.setParams({ t_course: el.value, t_event: 0 });
+    el.onchange = () => window.gsPickCourse(el.value);
   });
   dash.draw('tEventSel', (el) => {
     const d = dash.data('tour_events');
@@ -586,6 +616,7 @@
     el.replaceChildren(...(rows.length ? rows.map((e) => new Option(`${e.event} (${e.players} players)`, String(e.event_id))) : [new Option('No girls tournament here yet', '0')]));
     const want = Number(dash.params().t_event);
     el.value = rows.some((e) => e.event_id === want) ? String(want) : (rows.length ? String([...rows].sort((a, b) => b.rows - a.rows)[0].event_id) : '0');
+    if (Number(el.value) !== want) setTimeout(() => dash.setParams({ t_event: Number(el.value) }), 0);
     el.disabled = !rows.length;
     el.onchange = () => dash.setParams({ t_event: Number(el.value) });
   });
@@ -686,8 +717,19 @@
     t += edge.length ? `Where Nailah can beat expectations: on ${edge.map((h) => '#' + h).join(', ')} her lay-up plan keeps her double chance below the field's, so a steady bogey there gains strokes on most of the field.` : '';
     el.textContent = t;
   });
-  dash.draw('tCmpRows', tableRows('tour_holes_cmp', ['hole', 'par', 'yards', (r) => sgn(r.field, 2), (r) => sgn(r.winner, 2), (r) => (r.gain == null ? '—' : sgn(r.gain, 2)), (r) => r.birdie + '%', (r) => r.dbl + '%', (r) => sgn(r.nailah, 2), (r) => r.n_dbl + '%', 'edge'],
-    { key: 'hole', rowClass: (r) => (r.dbl >= 20 ? 'water' : ''), cls: (c, r) => (c === 'edge' ? 'wrapcell' : '') }));
+  const cmpRows = tableRows('tour_holes_cmp', ['hole', 'par', 'yards', 'rank', (r) => sgn(r.field, 2), (r) => sgn(r.winner, 2), (r) => (r.gain == null ? '—' : sgn(r.gain, 2)), (r) => r.birdie + '%', (r) => r.dbl + '%', (r) => sgn(r.nailah, 2), (r) => r.n_dbl + '%', 'edge'],
+    { key: 'hole', rowClass: (r) => (r.dbl >= 20 ? 'water' : ''), cls: (c, r) => (c === 'edge' ? 'wrapcell' : '') });
+  dash.draw('tCmpRows', (tb) => {
+    cmpRows(tb);
+    tb.querySelectorAll('tr').forEach((tr) => {
+      const td = tr.firstElementChild, h = Number(tr.dataset.key);
+      if (!td || !h) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.padding = '1px 8px'; b.textContent = String(h);
+      b.title = 'Open this hole on the Caddie card';
+      b.onclick = () => { dash.setParams({ c_course: dash.params().t_course, c_hole: h }); window.gsShowTab('card'); };
+      td.replaceChildren(b);
+    });
+  });
   dash.draw('tBoardRows', tableRows('tour_board', [(r) => r.pos || '—', 'player', 'rounds', 'holes', (r) => r.per_round, (r) => sgn(r.to_par_round, 1), (r) => (r.to_par == null ? '—' : sgn(r.to_par, 0))],
     { key: 'player', rowClass: (r) => (r.me ? 'water' : '') }));
   dash.draw('tBoardTxt', (el) => {
