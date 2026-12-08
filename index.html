@@ -265,6 +265,36 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <p class="muted" id="logSaved" hidden="">Saved.</p>
     </div>
 
+    <div class="card" id="goalcard">
+      <h2>Goal: shoot <span data-draw="goalScoreTxt">74</span></h2>
+      <p class="lede" data-draw="goalLede" data-source="goal_plan goal_rounds"></p>
+      <section class="controls">
+        <label>Goal score
+          <select class="dash-select" id="goalScore" aria-label="Goal score">
+            <option value="72">72</option><option value="73">73</option><option value="74">74</option><option value="75">75</option><option value="76">76</option><option value="78">78</option>
+          </select>
+        </label>
+        <label>By <input id="goalDate" type="date" class="logtext" aria-label="Goal date"></label>
+      </section>
+      <div class="chart" data-draw="goalChart" data-source="goal_plan goal_rounds" style="min-height:230px"></div>
+      <h2 style="margin-top:var(--cds-gap-md)">Checkpoints</h2>
+      <div class="wrap">
+        <table data-source="goal_plan" data-row-key="date">
+          <thead><tr><th data-field="label">Checkpoint</th><th data-field="target">Target vs rating</th><th data-field="score">About (typical course)</th><th data-field="rounds">Rounds counted</th><th data-field="avg">Her average</th><th data-field="status">Status</th></tr></thead>
+          <tbody data-draw="goalRows"></tbody>
+        </table>
+      </div>
+      <p class="muted">Scores are measured against the course rating (score minus rating), so a 78 on a hard course and a 76 on an easy one compare fairly. The path starts where the simulator puts her today and runs straight to the goal. Each checkpoint averages the finished 18-hole rounds logged since the one before: on track within 1 stroke of the target, close within 3. Enter the tee and rating when you log a round; if you leave the rating blank, the course's published women's rating is used.</p>
+      <details style="margin-top:var(--cds-gap-sm)"><summary class="muted">Every round against the goal</summary>
+        <div class="wrap">
+          <table class="cardplan">
+            <thead><tr><th>Date</th><th>Course</th><th>Holes</th><th>Score</th><th>Rating</th><th>vs rating</th><th>Target that day</th><th>GIR</th><th>Putts</th><th>Penalties</th></tr></thead>
+            <tbody data-draw="goalRoundRows" data-source="goal_rounds goal_plan"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
     <div class="card" id="loground">
       <h2>1 · Round</h2>
       <section class="controls">
@@ -737,6 +767,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 <script src="dashboard/page.js"></script>
 <script src="dashboard/log.js"></script>
 <script src="dashboard/targets.js"></script>
+<script src="dashboard/goal.js"></script>
 <style>
 @media print {
   .gs.print-targets #card { display: none !important; }
