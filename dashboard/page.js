@@ -234,8 +234,64 @@
   const pb = document.getElementById('cPrint');
   const gsRoot = document.querySelector('.gs');
   const openCard = () => { document.querySelectorAll('#cardholes details').forEach((x) => { x.open = true; }); };
+  // 3×5 index cards: 18 holes on 4 cards (9 holes on 2). Shots share one line, the green is a picture plus one line,
+  // and nothing prints as "—"
+  const ixShot = (s) => String(s).split('\n').filter((l) => !/^To the middle \(check the map/.test(l)).join(' · ')
+    .replace(/ to the green/g, ' in').replace(/ → (\d+) left \(lay up\)/g, ' → lay up $1').replace(/ → (\d+) left/g, ' → $1 in');
+  const ixSafe = (k) => String(k).replace(/\s*\(Targets tab\)\.?$/, '').replace(/ · biggest buffer.*$/, '')
+    .replace(/^Safe spot:? /, 'Safe: ').replace(/(\d+) yds onto the green/, '$1 on').replace(/land (\d+) yds from the tee/, 'land $1')
+    .replace(/(\d+) yds (left|right) of center/, (m, n, s) => `${n} ${s === 'left' ? 'L' : 'R'}`).replace(/, center$/, ', middle');
+  const buildIndexCards = () => {
+    const box = document.getElementById('cardIndex');
+    const d = dash.data('card_rows');
+    if (!box || d.status !== 'ok' || !d.data.length) return;
+    box.replaceChildren();
+    const cid = dash.params().c_course || 'lakemonticello_gold';
+    const g = dash.data('card_gap');
+    const name = g.status === 'ok' && g.data.length ? g.data[0].course : cid;
+    const ok = (v) => v != null && String(v).trim() !== '' && String(v).trim() !== '—';
+    const gt = dash.data('green_targets');
+    const rows = d.data.map((r) => {
+      const mini = window.gsGreenMini ? window.gsGreenMini(cid, r.hole) : null;
+      const plan = [r.tee_shot || r.tee_plan, r.shot2, r.shot3].filter(ok).map(ixShot).filter(Boolean).join(' · ');
+      let note;
+      if (mini) {
+        const other = String(r.hazards || '').replace(/\s*Green read \(lidar\):.*$/s, '').replace(' (see the Targets map)', '').trim();
+        const gr = gt.status === 'ok' ? gt.data.find((x) => x.course_id === cid && Number(x.hole) === Number(r.hole)) : null;
+        note = [other, window.gsGreenNote(cid, r.hole), ok(r.plan_note) ? ixSafe(r.plan_note) + '.' : '', gr ? `Flag ${gr.green_light}%.` : ''].filter(Boolean).join(' ');
+      } else note = [r.hazards, r.plan_note].filter(ok).join(' ');
+      return { r, mini, plan, note };
+    });
+    const hasNote = rows.some((x) => x.note), hasMini = rows.some((x) => x.mini);
+    const nCards = rows.length > 9 ? 4 : 2;
+    const sizes = Array.from({ length: nCards }, (_, i) => Math.floor(rows.length / nCards) + (i < rows.length % nCards ? 1 : 0));
+    let k = 0;
+    sizes.forEach((n, ci) => {
+      const part = rows.slice(k, k + n); k += n;
+      const page = document.createElement('div'); page.className = 'ixpage';
+      const head = document.createElement('div'); head.className = 'ixhead';
+      head.textContent = `${name} · holes ${part[0].r.hole}–${part[part.length - 1].r.hole} · ${dash.params().drive ?? 190}-yd drive · card ${ci + 1} of ${nCards}`;
+      const tbl = document.createElement('table'); tbl.className = 'ixtable';
+      part.forEach(({ r, mini, plan, note }) => {
+        const tr = document.createElement('tr'); if (r.water) tr.className = 'water';
+        const td = (cls) => { const c = document.createElement('td'); c.className = cls; tr.appendChild(c); return c; };
+        const h = td('ixhole');
+        const b = document.createElement('b'); b.textContent = String(r.hole); h.appendChild(b);
+        h.appendChild(document.createTextNode(`P${r.par} · ${r.yards}`));
+        h.appendChild(document.createElement('br'));
+        h.appendChild(document.createTextNode(`GIR ${r.gir_pct}% · exp ${Number(r.expected).toFixed(1)}`));
+        td('ixplan').textContent = plan;
+        if (hasNote) td('ixnote').textContent = note;
+        if (hasMini) { const c = td('ixmini'); if (mini) c.appendChild(mini); }
+        tbl.appendChild(tr);
+      });
+      page.append(head, tbl); box.appendChild(page);
+    });
+  };
+  window.gsBuildIndexCards = buildIndexCards;
   const tp = document.getElementById('tPrint');
   if (tp) tp.addEventListener('click', () => {
+    buildIndexCards();
     if (gsRoot) gsRoot.classList.add('print-table');
     const n = document.getElementById('tPrintNote');
     if (n) n.hidden = false;
@@ -512,6 +568,14 @@
       });
       tb.appendChild(tr);
     });
+    // hide any column that is empty for every hole on this course (e.g. no researched hazards)
+    const ths = [...tb.closest('table').querySelectorAll('thead th')];
+    ths.forEach((th, i) => {
+      const empty = [...tb.rows].every((tr) => { const s = ((tr.cells[i] || {}).textContent || '').trim(); return !s || s === '—'; });
+      th.hidden = empty;
+      [...tb.rows].forEach((tr) => { if (tr.cells[i]) tr.cells[i].hidden = empty; });
+    });
+    if (window.gsBuildIndexCards) window.gsBuildIndexCards();
   });
 
   // tour courses page

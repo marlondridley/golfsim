@@ -73,12 +73,28 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   .gs.print-table #cardtable th, .gs.print-table #cardtable td { padding: 3px 4px; }
   .gs.print-table #cardtable .wrap { overflow: visible !important; }
   .gs.print-table td.shotcell { min-width: 0; }
+  html:has(.gs.print-table), body:has(.gs.print-table), body:has(.gs.print-table) > *, .gs.print-table, .gs.print-table #card, .gs.print-table #cardtable, .gs.print-table #cardIndex { page: indexcard; margin: 0 !important; padding: 0 !important; gap: 0 !important; min-height: 0 !important; }
+  :has(> .gs.print-table) > :not(.gs) { display: none !important; }
+  .gs.print-table > :not(#card), .gs.print-table #card > :not(#cardtable) { display: none !important; }
+  .gs.print-table #cardtable > :not(#cardIndex) { display: none !important; }
+  .gs.print-table #cardIndex { display: block !important; }
+  .gs.print-table .ixpage { break-after: page; width: 4.76in; height: 2.74in; overflow: hidden; color: #000; font-size: 6.2pt; line-height: 1.12; }
+  .gs.print-table .ixpage:last-child { break-after: auto; }
+  .gs.print-table .ixhead { font-weight: 600; font-size: 6.8pt; border-bottom: 1px solid #000; padding-bottom: 1px; margin-bottom: 1px; white-space: nowrap; overflow: hidden; }
+  .gs.print-table .ixtable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 6.2pt; }
+  .gs.print-table .ixtable td { border-bottom: 0.5px solid #999; padding: 1px 2px; vertical-align: top; text-align: left; white-space: normal; }
+  .gs.print-table .ixtable tr.water td { background: #e3eef7; }
+  .gs.print-table .ixhole { width: 0.62in; } .gs.print-table .ixhole > b { font-size: 10pt; display: block; line-height: 1; }
+  .gs.print-table .ixplan { width: 1.45in; } .gs.print-table .ixmini { width: 0.62in; text-align: center; }
+  .gs.print-table .ixmini .greenmini svg { height: 0.4in; width: auto; } .gs.print-table .ixmini .greenmini span { display: none; }
   #tShot, #tPrint, #tPrintNote, #tShotBox { display: none !important; }
 }
 .gs .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
 .gs .subtab[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
 .gs td.keycell { min-width: 11rem; }
 .gs td.keycell .greenmini { margin-bottom: 4px; }
+.gs #cardIndex { display: none; }
+@page indexcard { size: 5in 3in; margin: 0.12in; }
 .gs .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 12px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
 .gs .logtext { font: inherit; font-size: var(--cds-font-size-body); padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-width: 10rem; }
 .gs .logshort { min-width: 0; width: 6.5rem; }
@@ -400,7 +416,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <button class="btn" id="tPrint" type="button">Print / save as PDF</button>
         </div>
       </div>
-      <p class="muted" id="tPrintNote" hidden="">Caddie Card ready to print. Open <b>Share</b> at the top of the dashboard, then <b>Export</b> and <b>PDF</b>: the print dialog shows only this card. Pick "Save as PDF" as the printer.</p>
+      <p class="muted" id="tPrintNote" hidden="">Caddie Card ready to print as four 3×5 index cards (two for a 9-hole course). Open <b>Share</b> at the top of the dashboard, then <b>Export</b> and <b>PDF</b>. Pick "Save as PDF" as the printer; to print straight onto index cards, set the paper size to 3×5 in (Index card) and scale to 100%.</p>
       <div id="tShotBox" hidden="" style="margin:8px 0;padding:8px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><span class="muted" id="tShotMsg">Screenshot ready. If the download didn't start, right-click the image and choose Save image or Copy image.</span><button class="btn" id="tShotClose" type="button">Close</button></div>
         <img id="tShotImg" alt="Caddie Card screenshot" style="max-width:100%;display:block">
@@ -415,6 +431,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
           <tbody data-draw="cardRows" data-source="card_rows green_targets"></tbody>
         </table>
       </div>
+      <div id="cardIndex"></div>
       <p class="muted">Shaded rows are water holes. Green target (lidar-mapped courses): the ring is her safe spot, the dark-green patch is where she can fire at the flag, the numbers are her buffers in yards (short at the bottom, long at the top, left, right), the arrow points downhill, and red edges fall off. Click a green to open it full size on the Targets tab.</p>
     </div>
 
