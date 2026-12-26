@@ -416,7 +416,8 @@
   dash.draw('puttChart', (el) => {
     const d = dash.data('putting');
     if (d.status !== 'ok' || !d.data.length) { el.textContent = d.status === 'error' ? 'Failed to load' : '—'; return; }
-    const rows = d.data.map((r) => ({ key: `${r.session} R${r.round}`, score: Number(r.score), session: r.session }));
+    // make-rate test rows (distance_ft / made_pct) have no game score; the chart shows game scores only
+    const rows = d.data.filter((r) => r.score !== '' && r.score != null).map((r) => ({ key: `${r.session} R${r.round}`, score: Number(r.score), session: r.session }));
     barChart(el, rows, 'key', 'score', {
       label: 'Putting practice points per round',
       color: (r) => (r.session === 'Day 1' ? dash.colors[0] : dash.colors[1]),
