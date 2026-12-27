@@ -201,9 +201,9 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       </div>
     </div>
     <div class="card" id="putting">
-      <h2>Putting practice · 4-6-8 game</h2>
-      <p class="muted">Points per round. Day 2 skipped the 8 ft putts, so its scores aren't comparable with Day 1.</p>
-      <div class="chart" data-draw="puttChart" data-source="putting"></div>
+      <h2>Putting the simulator uses</h2>
+      <p class="muted">Her make rate by distance. 4, 6 and 8 ft come from her latest 4-6-8 game logged on the Training page; hover a bar for the scratch-player rate.</p>
+      <div class="chart" data-draw="puttChart" data-source="curves_live"></div>
     </div>
   </section>
 
@@ -274,8 +274,13 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   <section class="page" id="train" hidden="">
     <header>
       <h1>Training</h1>
-      <p class="lede">The 90-minute PDI practice session and the PDI-style mental check. Log each session's numbers here; green means tournament-ready, amber developmental, red below the developmental mark.</p>
+      <p class="lede">All her training scores in one place: the PDI practice session (with the 4-6-8 putting game), the mental check, and where she stands on the goal.</p>
     </header>
+
+    <div class="card" id="trainsum">
+      <h2>Where she stands</h2>
+      <ul class="notes" data-draw="trainSummary" data-source="practice_sessions mental_checks curves_live goal_plan goal_rounds"></ul>
+    </div>
 
     <div class="card" id="pdisession">
       <h2>PDI practice session</h2>
@@ -300,21 +305,24 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <p class="muted" id="pdiMsg"></p>
       <div class="wrap">
         <table class="cardplan">
-          <thead><tr><th>Date</th><th>Squat</th><th>Leg raise</th><th>Broad jump (% of height)</th><th>Hip bridge (s)</th><th>Driver</th><th>9-ball</th><th>Wedges 3/10/20</th><th>3 ft</th><th>10 ft</th><th>30-ft lag</th><th>Next fix</th></tr></thead>
+          <thead><tr><th>Date</th><th>Squat</th><th>Leg raise</th><th>Broad jump (% of height)</th><th>Hip bridge (s)</th><th>Driver</th><th>9-ball</th><th>Wedges 3/10/20</th><th>3 ft</th><th>10 ft</th><th>30-ft lag</th><th>4-6-8 game</th><th>Next fix</th></tr></thead>
           <tbody data-draw="pdiRows" data-source="practice_sessions"></tbody>
         </table>
       </div>
-      <p class="muted">Pass marks: squat and leg raise 2 (amber) and 3 (green) on the 0–3 scale; driver 4/6 (amber) and 5/6 (green); 9-ball 3/9 and 5/9; wedges 7/12 and 9/12; 3 ft 4/4; 10 ft 2/4 and 3/4; lags 3/4 and 4/4; broad jump 100% and 120% of height; hip bridge 1:00 and 2:00 (the plan gives only the 2:00 goal, so 1:00 is my midpoint). Click a row to load it. These mirror the PDI tests as the session plan describes them; an official PDI score only comes from a certified assessment.</p>
+      <p class="muted">Pass marks: squat and leg raise 2 (amber) and 3 (green) on the 0–3 scale; driver 4/6 (amber) and 5/6 (green); 9-ball 3/9 and 5/9; wedges 7/12 and 9/12; 3 ft 4/4; 10 ft 2/4 and 3/4; lags 3/4 and 4/4; broad jump 100% and 120% of height; hip bridge 1:00 and 2:00 (the plan gives only the 2:00 goal, so 1:00 is my midpoint). 4-6-8 game: percent made from 4, 6 and 8 ft (10 putts each is best); the latest one sets the simulator's putting. Click a row to load it. These mirror the PDI tests as the session plan describes them; an official PDI score only comes from a certified assessment.</p>
     </div>
 
     <div class="card" id="mentalcheck">
       <h2>Mental check (PDI-modeled)</h2>
       <p class="muted">Nailah answers honestly for how she actually thinks and acts in competition, not how she wishes she did. 1 = never/rarely, 2 = seldom (~25%), 3 = sometimes (~50%), 4 = usually (~75%), 5 = always/almost always. Index = (total ÷ 120) × 100, as on the PDI scorecard. Retest every 6–8 weeks.</p>
-      <section class="controls"><label>Date <input id="mentalDate" type="date" class="logtext" aria-label="Check date"></label></section>
-      <div id="mentalQs"></div>
-      <div class="card" id="mentalResult" style="margin-top:8px"></div>
-      <section class="controls" style="margin-top:6px"><button class="btn logprimary" id="mentalSave" type="button">Save check</button></section>
-      <p class="muted" id="mentalMsg"></p>
+      <p class="lede" data-draw="mentalLatest" data-source="mental_checks"></p>
+      <details id="mentalTake" style="margin:6px 0"><summary class="btn" style="display:inline-block">Take the mental check</summary>
+        <section class="controls" style="margin-top:8px"><label>Date <input id="mentalDate" type="date" class="logtext" aria-label="Check date"></label></section>
+        <div id="mentalQs"></div>
+        <div class="card" id="mentalResult" style="margin-top:8px"></div>
+        <section class="controls" style="margin-top:6px"><button class="btn logprimary" id="mentalSave" type="button">Save check</button></section>
+        <p class="muted" id="mentalMsg"></p>
+      </details>
       <div class="wrap">
         <table class="cardplan">
           <thead><tr><th>Date</th><th>Focus</th><th>Confidence</th><th>Composure</th><th>Resilience</th><th>Index (change)</th><th>Tier</th></tr></thead>

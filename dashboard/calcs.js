@@ -1,5 +1,19 @@
+// The putt make curve follows her latest 4-6-8 game on the Training page (4, 6 and 8 ft); everything else comes from the curves dataset
+dash.calc('curves_live', {
+  inputs: ['curves', 'practice_sessions'],
+  title: 'Putt and green-hit curves the simulator uses',
+  description: 'The curves dataset, with the 4, 6 and 8 ft make rates replaced by her latest 4-6-8 game logged on the Training page.',
+  fn: (curves, ps) => {
+    const latest = [...(ps || [])].filter((r) => r.m4 != null || r.m6 != null || r.m8 != null).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+    if (!latest) return curves;
+    const pick = { 4: latest.m4, 6: latest.m6, 8: latest.m8 };
+    return curves.map((c) => (c.curve === 'make' && pick[Number(c.x)] != null
+      ? Object.assign({}, c, { y: String(pick[Number(c.x)] / 100), basis: `Training log ${latest.date}` }) : c));
+  },
+});
+
 dash.calc('sim_raw', {
-  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves'],
+  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves_live'],
   title: 'Simulation run',
   description: 'Plays the chosen course thousands of times with the chosen drive length, using her wedge matrix and the model assumptions.',
   fn: (courses, wedges, assumptions, curves) => {
@@ -61,7 +75,7 @@ dash.calc('sim_holes', {
 });
 
 dash.calc('par_funnel', {
-  inputs: ['sim_raw', 'courses', 'wedge_matrix', 'assumptions', 'curves'],
+  inputs: ['sim_raw', 'courses', 'wedge_matrix', 'assumptions', 'curves_live'],
   title: 'How pars are made',
   description: 'Per round on the chosen course: greens hit and how many become par or better, greens missed and how many are saved. Her line today beside the model scratch player (215-yard drive, every skill at scratch) on the same holes.',
   fn: (sim, courses, wedges, assumptions, curves) => {
@@ -108,7 +122,7 @@ dash.calc('wedge_latest', {
 });
 
 dash.calc('rounds_summary', {
-  inputs: ['rounds_all', 'courses', 'wedge_matrix', 'assumptions', 'curves'],
+  inputs: ['rounds_all', 'courses', 'wedge_matrix', 'assumptions', 'curves_live'],
   title: 'Rounds logged vs model',
   description: 'Score, counts, greens and putts for each logged round, with the model expectation on the same layout.',
   fn: (rounds, courses, wedges, assumptions, curves) => {
@@ -137,7 +151,7 @@ dash.calc('rounds_summary', {
   },
 });
 dash.calc('tour_rank', {
-  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves', 'course_info'],
+  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves_live', 'course_info'],
   title: 'Tour courses ranked for Nailah',
   description: 'Every 18-hole course simulated at the chosen driver distance, with expected score against par and the published rating.',
   fn: (courses, wedges, assumptions, curves, info) => {
@@ -162,7 +176,7 @@ dash.calc('tour_rank', {
 });
 
 dash.calc('card_sim', {
-  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves'],
+  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves_live'],
   title: 'Lake Monticello simulation',
   description: 'Lake Monticello Gold played at the chosen driver distance.',
   fn: (courses, wedges, assumptions, curves) => {
@@ -291,7 +305,7 @@ window.gsFunnelLine = (who, x) => {
 };
 
 dash.calc('card_ref', {
-  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves'],
+  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves_live'],
   title: 'Scratch player on the caddie-card course',
   description: 'The model scratch player (215-yard drive, every skill at scratch) on the caddie card course, as the target for the par plan.',
   fn: (courses, wedges, assumptions, curves) => {
@@ -681,7 +695,7 @@ dash.calc('tour_events', {
 });
 
 dash.calc('tour_detail', {
-  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves', 'bag', 'field_scores', 'course_hazards', 'tour_events'],
+  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves_live', 'bag', 'field_scores', 'course_hazards', 'tour_events'],
   title: 'Hole-by-hole: winner, field and Nailah',
   description: 'For the chosen tour course: each hole with how the field and the winner scored it (from the chosen tournament), her simulated score at her driver distance, the course-management plan her distances call for (go for it or lay up to a full wedge), the green-hit chance if she goes for it, and what it would take to make birdie.',
   fn: (courses, wedges, assumptions, curves, bag, fs, hazards, evs) => {
@@ -822,7 +836,7 @@ dash.calc('tour_trend', {
 });
 
 dash.calc('tour_tiles', {
-  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves', 'tour_board'],
+  inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves_live', 'tour_board'],
   title: 'Tournament board headline numbers',
   description: 'For the course of the chosen tournament at her driver distance: expected score, greens in regulation, putts and doubles or worse per round from the simulator, and her projected gap to the tournament winner and to the top-5 average on the same holes.',
   fn: (courses, wedges, assumptions, curves, board) => {

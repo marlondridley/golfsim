@@ -14,6 +14,9 @@
     ['putt3', 'Putts made from 3 ft', 4, 4, 4],
     ['putt10', 'Putts made from 10 ft', 4, 2, 3],
     ['lag30', '30-ft lags inside 3 ft', 4, 3, 4],
+    ['m4', '4-6-8 game: % made from 4 ft', '%', null, null],
+    ['m6', '4-6-8 game: % made from 6 ft', '%', null, null],
+    ['m8', '4-6-8 game: % made from 8 ft', '%', null, null],
   ];
   const today = () => new Date().toISOString().slice(0, 10);
   const el = (id) => document.getElementById(id);
@@ -65,18 +68,79 @@
     } catch (e) { if (msg) msg.textContent = 'That wasn\'t saved. Only editors of this dashboard can save.'; }
   });
 
+  // one-glance progress at the top of the Training page
+  const ratio = (r, k, dev) => (r[k] == null || !dev ? null : Number(r[k]) / dev);
+  const blocks = (r) => {
+    const out = {};
+    F.forEach(([k, label, , dev]) => { const v = ratio(r, k, dev); if (v != null) out[label] = v; });
+    const ws = [r.wedge3, r.wedge10, r.wedge20];
+    if (ws.every((x) => x != null)) out['Wedge ring test'] = (ws[0] + ws[1] + ws[2]) / 7;
+    return out;
+  };
+  dash.draw('trainSummary', (el) => {
+    el.replaceChildren();
+    const li = (html) => { const e = document.createElement('li'); e.innerHTML = html; el.appendChild(e); };
+    const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    // practice
+    const ps = [...saved()].filter((r) => Object.keys(blocks(r)).length).sort((a, b) => (a.date < b.date ? 1 : -1));
+    if (ps.length) {
+      const a = blocks(ps[0]), names = Object.keys(a);
+      const passed = names.filter((n) => a[n] >= 1).length;
+      let s = `<b>Practice (${esc(ps[0].date)}):</b> ${passed} of ${names.length} blocks at the developmental mark or better.`;
+      if (ps[1]) {
+        const b = blocks(ps[1]);
+        const up = names.filter((n) => b[n] != null && a[n] > b[n] + 1e-9), down = names.filter((n) => b[n] != null && a[n] < b[n] - 1e-9);
+        if (up.length) s += ` Better than ${esc(ps[1].date)}: ${esc(up.join(', '))}.`;
+        if (down.length) s += ` Slipped: ${esc(down.join(', '))}.`;
+      }
+      if (ps[0].fix) s += ` Next fix: <b>${esc(ps[0].fix)}</b>.`;
+      li(s);
+    } else li('<b>Practice:</b> no PDI session logged yet.');
+    // mental
+    const md = dash.data('mental_checks');
+    const ms = md.status === 'ok' ? [...md.data].sort((a, b) => (a.date < b.date ? 1 : -1)) : [];
+    if (ms.length) {
+      const ch = ms[1] ? ms[0].index - ms[1].index : null;
+      const areas = { focus: 'Focus', confidence: 'Confidence', composure: 'Composure', resilience: 'Resilience' };
+      const low = Object.keys(areas).reduce((x, k) => (ms[0][k] < ms[0][x] ? k : x), 'focus');
+      li(`<b>Mental (${esc(ms[0].date)}):</b> index ${ms[0].index}, ${esc(ms[0].tier)}${ch == null ? '' : ` (${ch >= 0 ? '+' : ''}${ch} since ${esc(ms[1].date)})`}. Lowest area: ${areas[low]}.`);
+    } else li('<b>Mental:</b> no check taken yet.');
+    // putting the simulator uses
+    const cv = dash.data('curves_live');
+    if (cv.status === 'ok') {
+      const m = (x) => { const c = cv.data.find((r) => r.curve === 'make' && Number(r.x) === x); return c ? Math.round(Number(c.y) * 100) + '%' : '—'; };
+      const src = cv.data.find((r) => r.curve === 'make' && Number(r.x) === 4);
+      li(`<b>Putting in the simulator:</b> ${m(4)} from 4 ft, ${m(6)} from 6 ft, ${m(8)} from 8 ft (${esc(src ? src.basis : '')}). Log the 4-6-8 game in a session below to update it.`);
+    }
+    // goal
+    const gp = dash.data('goal_plan'), gr = dash.data('goal_rounds');
+    if (gp.status === 'ok' && gp.data.length) {
+      const counted = gr.status === 'ok' ? gr.data.filter((r) => r.counts).length : 0;
+      const todayS = new Date().toISOString().slice(0, 10);
+      const next = gp.data.slice(1).find((c) => c.date >= todayS);
+      li(`<b>Goal ${esc(gp.data[gp.data.length - 1].label.replace('Goal: ', ''))}:</b> ${counted} counted 18-hole round${counted === 1 ? '' : 's'}.` + (next ? ` Next checkpoint ${esc(next.label)} (${esc(next.date)}): about ${Math.round(next.typ + next.target)} on a typical course, ${esc(next.status.toLowerCase())}.` : '') + ' Details on Log a round.');
+    }
+  });
+
   dash.draw('pdiRows', (tb) => {
     tb.replaceChildren();
     const rows = [...saved()].sort((a, b) => (a.date < b.date ? 1 : -1));
     if (!rows.length) {
-      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = F.length; td.className = 'muted';
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = F.length - 3; td.className = 'muted';
       td.textContent = 'No sessions saved yet.'; tr.appendChild(td); tb.appendChild(tr); return;
     }
     rows.forEach((r) => {
       const tr = document.createElement('tr');
       const d = document.createElement('td'); d.textContent = r.date; tr.appendChild(d);
       F.forEach(([k, , max, dev, top]) => {
-        if (k === 'wedge10' || k === 'wedge20') return;
+        if (k === 'wedge10' || k === 'wedge20' || k === 'm6' || k === 'm8') return;
+        if (k === 'm4') {
+          const td = document.createElement('td');
+          const ms = [r.m4, r.m6, r.m8];
+          td.textContent = ms.every((x) => x == null) ? '—' : ms.map((x) => (x == null ? '–' : x)).join('/') + '%';
+          if (ms.every((x) => x == null)) td.className = 'muted';
+          tr.appendChild(td); return;
+        }
         const td = document.createElement('td');
         if (k === 'wedge3') {
           const ws = [r.wedge3, r.wedge10, r.wedge20];

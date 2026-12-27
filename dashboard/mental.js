@@ -107,6 +107,16 @@
     } catch (e) { if (msg) msg.textContent = 'That wasn\'t saved. Only editors of this dashboard can save.'; }
   });
 
+  dash.draw('mentalLatest', (el) => {
+    const rows = [...saved()].sort((a, b) => (a.date < b.date ? 1 : -1));
+    if (!rows.length) { el.textContent = 'No check taken yet. Open "Take the mental check" below.'; return; }
+    const r = rows[0];
+    const low = CATS.reduce((a, c) => ((r[c.key] ?? 99) < (r[a.key] ?? 99) ? c : a), CATS[0]);
+    el.replaceChildren();
+    const b = document.createElement('b'); b.textContent = `Latest (${r.date}): index ${r.index}, ${r.tier}. `; el.appendChild(b);
+    el.appendChild(document.createTextNode(`Lowest area: ${low.name} (${r[low.key]}/30). ${low.action}`));
+  });
+
   dash.draw('mentalRows', (tb) => {
     tb.replaceChildren();
     const rows = [...saved()].sort((a, b) => (a.date < b.date ? 1 : -1));

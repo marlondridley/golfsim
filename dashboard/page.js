@@ -414,13 +414,14 @@
       .on('pointerleave', () => tip.style('opacity', 0));
   });
   dash.draw('puttChart', (el) => {
-    const d = dash.data('putting');
+    const d = dash.data('curves_live');
     if (d.status !== 'ok' || !d.data.length) { el.textContent = d.status === 'error' ? 'Failed to load' : '—'; return; }
-    const rows = d.data.map((r) => ({ key: `${r.session} R${r.round}`, score: Number(r.score), session: r.session }));
-    barChart(el, rows, 'key', 'score', {
-      label: 'Putting practice points per round',
-      color: (r) => (r.session === 'Day 1' ? dash.colors[0] : dash.colors[1]),
-      tip: (r) => `${r.key}: ${r.score} pts`,
+    const at = (curve, x) => { const c = d.data.find((r) => r.curve === curve && Number(r.x) === x); return c ? Math.round(Number(c.y) * 100) : null; };
+    const rows = [3, 4, 6, 8, 10].map((x) => ({ key: `${x} ft`, her: at('make', x), scratch: at('make_scratch', x) }));
+    barChart(el, rows.map((r) => ({ key: r.key, score: r.her })), 'key', 'score', {
+      label: 'Her make rate by distance (%)',
+      color: () => dash.colors[0],
+      tip: (r) => { const s = rows.find((x) => x.key === r.key); return `${r.key}: ${r.score}% (scratch about ${s.scratch}%)`; },
     });
   });
 
