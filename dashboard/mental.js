@@ -39,8 +39,8 @@
     [50, 'Developing', 'Score depends on mood and mechanics; routines drop off when tired or frustrated. Focus: a mandatory 10-second post-shot recovery boundary.'],
     [0, 'Foundation Building', 'The mental game is the main obstacle to scoring right now. Focus: a basic pre-shot box routine, positive self-talk and non-negotiable body-language goals.'],
   ];
-  // All 1s = 0, all 5s = 100
-  const indexOf = (total) => Math.round(((total - 24) / 96) * 100);
+  // PDI scorecard: Index = (Total ÷ 120) × 100
+  const indexOf = (total) => Math.round((total / 120) * 100);
   const tierOf = (ix) => TIERS.find((t) => ix >= t[0]);
   const today = () => new Date().toISOString().slice(0, 10);
   let answers = new Array(24).fill(null);

@@ -2,11 +2,15 @@
 (() => {
   // [key, label, max or unit, developmental pass, tournament-ready pass]
   const F = [
+    ['squat', 'Overhead deep squat (0–3)', 3, 2, 3],
+    ['aslr', 'Straight-leg raise, worse side (0–3)', 3, 2, 3],
     ['jump_in', 'Broad jump, best (in)', 'in', null, null],
     ['bridge_s', 'Hip bridge, weakest side (sec)', 's', 60, 120],
     ['driver', 'Driver corridor (40 yds wide)', 6, 4, 5],
     ['matrix', '9-ball-flight matrix', 9, 3, 5],
-    ['wedge', 'Wedge carry ladder (3/10/20 yds)', 12, 7, 9],
+    ['wedge3', 'Wedge ring, 3 yds', 4, null, null],
+    ['wedge10', 'Wedge ring, 10 yds', 4, null, null],
+    ['wedge20', 'Wedge ring, 20 yds', 4, null, null],
     ['putt3', 'Putts made from 3 ft', 4, 4, 4],
     ['putt10', 'Putts made from 10 ft', 4, 2, 3],
     ['lag30', '30-ft lags inside 3 ft', 4, 3, 4],
@@ -36,6 +40,8 @@
   // the lowest block, scored as a share of its developmental pass mark
   const weakest = (r) => {
     let worst = null;
+    const wt = ['wedge3', 'wedge10', 'wedge20'].every((k) => r[k] != null) ? r.wedge3 + r.wedge10 + r.wedge20 : null;
+    if (wt != null) worst = { s: wt / 7, label: 'Wedge ring test' };
     F.forEach(([k, label, , dev]) => {
       if (dev == null || r[k] == null || r[k] === '') return;
       const s = Number(r[k]) / dev;
@@ -63,14 +69,25 @@
     tb.replaceChildren();
     const rows = [...saved()].sort((a, b) => (a.date < b.date ? 1 : -1));
     if (!rows.length) {
-      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = F.length + 2; td.className = 'muted';
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = F.length; td.className = 'muted';
       td.textContent = 'No sessions saved yet.'; tr.appendChild(td); tb.appendChild(tr); return;
     }
     rows.forEach((r) => {
       const tr = document.createElement('tr');
       const d = document.createElement('td'); d.textContent = r.date; tr.appendChild(d);
       F.forEach(([k, , max, dev, top]) => {
+        if (k === 'wedge10' || k === 'wedge20') return;
         const td = document.createElement('td');
+        if (k === 'wedge3') {
+          const ws = [r.wedge3, r.wedge10, r.wedge20];
+          if (ws.every((x) => x == null)) { td.textContent = '—'; td.className = 'muted'; }
+          else {
+            const tot = ws.reduce((a, x) => a + (x || 0), 0);
+            td.textContent = `${ws.map((x) => (x == null ? '–' : x)).join('/')} (${tot}/12)`;
+            td.className = tot >= 9 ? 'good' : tot >= 7 ? 'warn' : 'bad';
+          }
+          tr.appendChild(td); return;
+        }
         const v = r[k];
         if (v == null) { td.textContent = '—'; td.className = 'muted'; }
         else if (k === 'jump_in') {
