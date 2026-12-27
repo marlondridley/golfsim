@@ -95,6 +95,10 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .gs td.keycell .greenmini { margin-bottom: 4px; }
 .gs #cardIndex { display: none; }
 @page indexcard { size: 5in 3in; margin: 0.12in; }
+.gs .mcat h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 12px 0 4px; }
+.gs .mq { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); }
+.gs .mq select { flex: 0 0 13rem; }
+.gs #pdiForm label { min-width: 9rem; }
 .gs .btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 12px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
 .gs .logtext { font: inherit; font-size: var(--cds-font-size-body); padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-width: 10rem; }
 .gs .logshort { min-width: 0; width: 6.5rem; }
@@ -117,6 +121,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <button class="tab" role="tab" data-tab="card" aria-selected="false">Caddie card</button>
     <button class="tab" role="tab" data-tab="tour" aria-selected="false">Tournaments</button>
     <button class="tab" role="tab" data-tab="log" aria-selected="false">Log a round</button>
+    <button class="tab" role="tab" data-tab="train" aria-selected="false">Training</button>
   </nav>
   <section class="page" id="sim">
   <header id="top">
@@ -264,6 +269,60 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <li>A fixed random seed means the same inputs always give the same numbers, so week-to-week changes come from her data, not luck.</li>
     </ul>
   </details>
+  </section>
+
+  <section class="page" id="train" hidden="">
+    <header>
+      <h1>Training</h1>
+      <p class="lede">The 90-minute PDI practice session and the PDI-style mental check. Log each session's numbers here; green means tournament-ready, amber developmental, red below the developmental mark.</p>
+    </header>
+
+    <div class="card" id="pdisession">
+      <h2>PDI practice session</h2>
+      <details style="margin:4px 0 10px"><summary class="muted">The session plan (90 minutes)</summary>
+        <ul class="notes">
+          <li><b>1. Physical warm-up (15 min):</b> overhead deep squat 2×6 (slow 3-sec descent, club stays behind the toe line); active straight-leg raise 2×8 per leg (ankle clears mid-thigh, no pelvis shift); broad jump, 3 max attempts measured from the back heel (100% of height developmental, 120%+ explosive); single-leg hip bridge, 2 holds per side, building toward 2:00 with no hip drop.</li>
+          <li><b>2. Full swing (25 min):</b> 5 quality 6-irons to set the day's apex (bands ±15 ft). Driver: 6 balls into a 40-yard corridor (20 yds each side), 80%+ of her carry; 4 of 6 before narrowing to 30 yards. 9-ball-flight matrix: low/mid/high × draw/straight/fade in random order; a make needs 80%+ carry, ≤10 yds offline, the right curve (3+ yds for draws and fades, under 3 for straight) and the right apex band. 3 of 9 is a strong baseline; note the miss that fails most.</li>
+          <li><b>3. Wedges (20 min):</b> towels or rings at 3, 10 and 20 yards; one ball to each in turn, 4 rounds (12 balls); a make lands in or on the ring. 7–8 of 12 developmental, 9+ tournament-ready. If 3+ misses are short, finish with 6 in a row where a short miss resets the count.</li>
+          <li><b>4. Putting (25 min):</b> four colored stations around a hole on about 1° of slope: 3 ft, then 10 ft, then a 30-ft lag (uphill and downhill alternating). Pass: 4/4 from 3 ft, 2+/4 from 10 ft, 3–4/4 lags inside 3 ft. Finish with a make-streak game (4 in a row from 4 ft around the hole; a miss resets) and always end on a made putt.</li>
+          <li><b>5. Cool-down (5 min):</b> log the numbers below and pick one next-session fix: the lowest-scoring block.</li>
+        </ul>
+      </details>
+      <section class="controls">
+        <label>Date <input id="pdiDate" type="date" class="logtext" aria-label="Session date"></label>
+        <label>Her height (in) <input id="pdiHeight" type="number" min="40" max="80" class="lognum" placeholder="in" aria-label="Height in inches"></label>
+      </section>
+      <section class="controls" id="pdiForm" style="margin-top:6px"></section>
+      <section class="controls" style="margin-top:6px">
+        <label>Next-session fix <input id="pdiFix" type="text" class="logtext" placeholder="blank = the lowest block" aria-label="Next-session fix" style="min-width:16rem"></label>
+        <button class="btn logprimary" id="pdiSave" type="button">Save session</button>
+      </section>
+      <p class="muted" id="pdiMsg"></p>
+      <div class="wrap">
+        <table class="cardplan">
+          <thead><tr><th>Date</th><th>Broad jump (% of height)</th><th>Hip bridge (s)</th><th>Driver</th><th>9-ball</th><th>Wedges</th><th>3 ft</th><th>10 ft</th><th>30-ft lag</th><th>Next fix</th></tr></thead>
+          <tbody data-draw="pdiRows" data-source="practice_sessions"></tbody>
+        </table>
+      </div>
+      <p class="muted">Pass marks: driver 4/6 (amber) and 5/6 (green); 9-ball 3/9 and 5/9; wedges 7/12 and 9/12; 3 ft 4/4; 10 ft 2/4 and 3/4; lags 3/4 and 4/4; broad jump 100% and 120% of height; hip bridge 1:00 and 2:00 (the plan gives only the 2:00 goal, so 1:00 is my midpoint). Click a row to load it. These mirror the PDI tests as the session plan describes them; an official PDI score only comes from a certified assessment.</p>
+    </div>
+
+    <div class="card" id="mentalcheck">
+      <h2>Mental check (PDI-modeled)</h2>
+      <p class="muted">Nailah answers honestly for how she actually thinks and acts in competition, not how she wishes she did. 1 = never/rarely, 2 = seldom (~25%), 3 = sometimes (~50%), 4 = usually (~75%), 5 = always/almost always. Index = (total − 24) ÷ 96 × 100, so all 1s is 0 and all 5s is 100. Retest every 6–8 weeks.</p>
+      <section class="controls"><label>Date <input id="mentalDate" type="date" class="logtext" aria-label="Check date"></label></section>
+      <div id="mentalQs"></div>
+      <div class="card" id="mentalResult" style="margin-top:8px"></div>
+      <section class="controls" style="margin-top:6px"><button class="btn logprimary" id="mentalSave" type="button">Save check</button></section>
+      <p class="muted" id="mentalMsg"></p>
+      <div class="wrap">
+        <table class="cardplan">
+          <thead><tr><th>Date</th><th>Focus</th><th>Confidence</th><th>Composure</th><th>Resilience</th><th>Index (change)</th><th>Tier</th></tr></thead>
+          <tbody data-draw="mentalRows" data-source="mental_checks"></tbody>
+        </table>
+      </div>
+      <p class="muted">Tiers: 85–100 Elite Competitor · 70–84 Solid / Emerging · 50–69 Developing · under 50 Foundation Building. The action plan comes from her lowest area. Click a row to load it.</p>
+    </div>
   </section>
 
   <section class="page" id="log" hidden="">
@@ -785,6 +844,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 <script src="dashboard/log.js"></script>
 <script src="dashboard/targets.js"></script>
 <script src="dashboard/goal.js"></script>
+<script src="dashboard/practice.js"></script>
+<script src="dashboard/mental.js"></script>
 <style>
 @media print {
   .gs.print-targets #card { display: none !important; }

@@ -9,7 +9,8 @@
   // Saved rows (the Log a round page) live in this browser's storage when the app runs offline.
   const LS = 'gs_store';
   const store = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } };
-  const loadStore = () => { const s = store(); D.logged_rounds = Object.keys(s).filter((k) => k.startsWith('data/log/rounds/')).map((k) => Object.assign({ id: k.split('/').pop() }, s[k])); };
+  const fromStore = (s, pre) => Object.keys(s).filter((k) => k.startsWith(pre)).map((k) => Object.assign({ id: k.split('/').pop() }, s[k]));
+  const loadStore = () => { const s = store(); D.logged_rounds = fromStore(s, 'data/log/rounds/'); D.mental_checks = fromStore(s, 'data/log/mental/'); D.practice_sessions = fromStore(s, 'data/log/practice/'); };
   loadStore();
   // Hook for cloud.js: replace a dataset's rows (the logged rounds when signed in) and redraw.
   window.gsShim = {
