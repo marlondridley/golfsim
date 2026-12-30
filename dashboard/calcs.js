@@ -1202,3 +1202,51 @@ dash.calc('improve_plan', {
     return { course: c.course, drive, base: +base.toFixed(1), wedge, levers: others, both, putt_lever: others.find((l) => l.key === 'putt'), putt, issues };
   },
 });
+
+dash.calc('top3_profile', {
+  inputs: ['field_scores', 'courses', 'wedge_matrix', 'assumptions', 'curves_live'],
+  title: 'How the top 3 score, by hole type',
+  description: 'Hole-by-hole scores of the top 3 finishers in every tournament on file, grouped by par and length, next to the simulator playing Nailah on the same holes (190-yd drive is replaced by the chosen drive). Gap per round = strokes per hole she gives away times how many holes of that type a typical tournament course has.',
+  fn: (fsRows, courses, wedges, assumptions, curves) => {
+    if (!fsRows.length || !courses.length || !assumptions.length || !curves.length) return null;
+    const drive = Number(dash.params().drive);
+    const yds = {}; courses.forEach((r) => { yds[r.course_id + '|' + r.hole] = Number(r.yards); });
+    const B = [
+      ['p3a', 3, 0, 120, 'Par 3 · up to 120 yds'], ['p3b', 3, 121, 145, 'Par 3 · 121–145 yds'], ['p3c', 3, 146, 170, 'Par 3 · 146–170 yds'], ['p3d', 3, 171, 999, 'Par 3 · 171+ yds'],
+      ['p4a', 4, 0, 300, 'Par 4 · up to 300 yds'], ['p4b', 4, 301, 340, 'Par 4 · 301–340 yds'], ['p4c', 4, 341, 380, 'Par 4 · 341–380 yds'], ['p4d', 4, 381, 999, 'Par 4 · 381+ yds'],
+      ['p5a', 5, 0, 440, 'Par 5 · up to 440 yds'], ['p5b', 5, 441, 999, 'Par 5 · 441+ yds'],
+    ];
+    const bucket = (par, y) => (B.find((b) => b[1] === par && y >= b[2] && y <= b[3]) || [])[0];
+    const top = fsRows.filter((r) => r.circuit !== 'Own rounds' && Number(r.pos) >= 1 && Number(r.pos) <= 3)
+      .map((r) => { const y = Number(r.hole_yds) || yds[r.course_id + '|' + r.hole]; return y ? { c: r.course_id, h: Number(r.hole), par: Number(r.par), d: Number(r.score) - Number(r.par), k: bucket(Number(r.par), y), ev: r.event_id, pl: r.player } : null; })
+      .filter((r) => r && r.k);
+    const hs = {};
+    [...new Set(top.map((r) => r.c))].forEach((c) => {
+      if (!courses.some((r) => r.course_id === c)) return;
+      const s = window.golfSim(courses, wedges, assumptions, curves, c, drive, { N: 1500 });
+      s.holes.forEach((h, j) => { const a = s.acc[j]; hs[c + '|' + h.hole] = { avg: a.sum / s.N - h.par, parb: a.parb / s.N, dbl: a.dbl / s.N }; });
+    });
+    const tc = [...new Set(top.map((r) => r.c))];
+    const perRound = {}; B.forEach((b) => { perRound[b[0]] = 0; });
+    let nc = 0;
+    tc.forEach((c) => { const hh = courses.filter((r) => r.course_id === c); if (hh.length < 18) return; nc++; hh.forEach((r) => { const k = bucket(Number(r.par), Number(r.yards)); if (k) perRound[k]++; }); });
+    const rows = B.map(([k, par, , , label]) => {
+      const t = top.filter((r) => r.k === k);
+      if (t.length < 8) return null;
+      const n = t.length, cnt = (f) => t.filter(f).length / n;
+      const her = t.map((r) => hs[r.c + '|' + r.h]).filter(Boolean);
+      const m = (f) => (her.length ? d3.mean(her, f) : null);
+      const tAvg = d3.mean(t, (r) => r.d), hAvg = m((x) => x.avg);
+      const perR = nc ? perRound[k] / nc : 0;
+      const tPar = cnt((r) => r.d <= 0);
+      const row = { key: k, type: label, par, n, holes: new Set(t.map((r) => r.c + '|' + r.h)).size, per_round: +perR.toFixed(1),
+        top_avg: +tAvg.toFixed(2), top_birdie: Math.round(100 * cnt((r) => r.d < 0)), top_parb: Math.round(100 * tPar), top_dbl: Math.round(100 * cnt((r) => r.d >= 2)),
+        her_avg: hAvg == null ? null : +hAvg.toFixed(2), her_parb: hAvg == null ? null : Math.round(100 * m((x) => x.parb)), her_dbl: hAvg == null ? null : Math.round(100 * m((x) => x.dbl)) };
+      row.gap_hole = hAvg == null ? null : +(hAvg - tAvg).toFixed(2);
+      row.gap_round = hAvg == null ? null : +((hAvg - tAvg) * perR).toFixed(1);
+      if (par === 3) row.top_green = Math.round(100 * Math.min(1, Math.max(0, (tPar - 0.5) / (0.95 - 0.5))));
+      return row;
+    }).filter(Boolean);
+    return { rows, players: new Set(top.map((r) => r.pl)).size, events: new Set(top.map((r) => r.ev)).size, scores: top.length, courses: nc, drive };
+  },
+});

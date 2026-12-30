@@ -185,6 +185,54 @@
     }
   });
 
+  dash.draw('top3Profile', (el) => {
+    const d = dash.data('top3_profile');
+    el.replaceChildren();
+    if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? 'Failed to load' : 'Working it out…'; return; }
+    const P = d.data;
+    const mkEl = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+    const vs = (v) => (v == null ? '—' : v === 0 ? 'E' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2));
+    const frac = (p) => { const n = Math.round(p / 10); return `${n} in 10`; };
+    el.appendChild(mkEl('div', 'font-size:13px;color:var(--color-fg-muted);margin-bottom:10px;line-height:1.45', `${P.scores} hole scores from ${P.players} top-3 finishers in ${P.events} junior girls' tournaments on file, grouped by par and length. Nailah's numbers are the simulator playing the same holes with a ${P.drive}-yd drive.`));
+    const big = P.rows.filter((r) => r.gap_round != null).sort((a, b) => b.gap_round - a.gap_round).slice(0, 3);
+    const p3 = P.rows.filter((r) => r.par === 3 && r.key !== 'p3d');
+    const ins = mkEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px');
+    if (p3.length) {
+      const n = d3.sum(p3, (r) => r.n), tp = d3.sum(p3, (r) => r.top_parb * r.n) / n, hp = d3.sum(p3, (r) => (r.her_parb || 0) * r.n) / n, tg = d3.sum(p3, (r) => r.top_green * r.n) / n, td = d3.sum(p3, (r) => r.top_dbl * r.n) / n;
+      const c = mkEl('div', `border:2px solid ${dash.colors[1]};border-radius:10px;padding:10px 12px`);
+      c.append(mkEl('div', 'font-weight:600;font-size:14px', 'Par 3s up to 170 yds: pure ball control'),
+        mkEl('div', 'font-size:13px;margin-top:4px;line-height:1.45', `No driver, no trouble off the tee, just one swing at the green. The top 3 make par or better ${frac(tp)} times (${Math.round(tp)}%) and make double only ${Math.round(td)}% of the time. That means they hit the green about ${frac(tg)} times and get up and down when they miss. The simulator has Nailah at par or better ${frac(hp)} times (${Math.round(hp)}%).`));
+      ins.appendChild(c);
+    }
+    if (big.length) {
+      const c = mkEl('div', 'border:1px solid var(--color-border-line);border-radius:10px;padding:10px 12px');
+      c.appendChild(mkEl('div', 'font-weight:600;font-size:14px', 'Where she gives away the most to the top 3'));
+      big.forEach((r) => c.appendChild(mkEl('div', 'font-size:13px;margin-top:4px', `${r.type}: ${r.gap_round.toFixed(1)} strokes a round (${vs(r.gap_hole)} a hole × ${r.per_round} holes)`)));
+      ins.appendChild(c);
+    }
+    el.appendChild(ins);
+    const wrap = mkEl('div', 'overflow-x:auto');
+    const tb = document.createElement('table'); tb.className = 'data'; tb.style.cssText = 'width:100%;font-size:13px';
+    const th = ['Hole type', 'Per round', 'Top 3: avg', 'Birdie', 'Par or better', 'Double+', 'Nailah: avg', 'Par or better', 'Double+', 'Strokes a round'];
+    const thead = document.createElement('thead'); const hr = document.createElement('tr');
+    th.forEach((t, i) => { const x = mkEl('th', i ? 'text-align:right' : '', t); hr.appendChild(x); }); thead.appendChild(hr); tb.appendChild(thead);
+    const body = document.createElement('tbody');
+    P.rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      const cells = [r.type, r.per_round, vs(r.top_avg), r.top_birdie + '%', r.top_parb + '%', r.top_dbl + '%', vs(r.her_avg), r.her_parb == null ? '—' : r.her_parb + '%', r.her_dbl == null ? '—' : r.her_dbl + '%', r.gap_round == null ? '—' : (r.gap_round > 0 ? '−' : '+') + Math.abs(r.gap_round).toFixed(1)];
+      cells.forEach((v, i) => {
+        const td = mkEl('td', i ? 'text-align:right' : '', String(v));
+        if (i === 9 && r.gap_round != null && r.gap_round >= 0.5) td.style.color = 'var(--color-bad)';
+        if (i === 9 && r.gap_round != null && r.gap_round >= 0.5) td.style.fontWeight = '600';
+        if (i === 0) td.title = `${r.n} top-3 scores on ${r.holes} different holes`;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    tb.appendChild(body); wrap.appendChild(tb); el.appendChild(wrap);
+    el.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:6px;line-height:1.45', `"Per round" is how many holes of that type an average tournament course on file has (${P.courses} courses). "Strokes a round" is what she gives away to the top 3 on those holes; red is half a stroke or more. The top-3 green-hit estimate assumes they two-putt 95% of greens and get up and down half the time. Only 3 tournament courses have green maps so far, too few to split this by green size or slope yet.`));
+  });
+
   dash.draw('holeRows', (tb) => {
     const d = dash.data('sim_holes');
     tb.replaceChildren();
