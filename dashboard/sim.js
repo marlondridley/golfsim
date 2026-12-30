@@ -69,7 +69,7 @@ window.golfSim = function (courseRows, wedgeRows, assumptionRows, curveRows, cou
     .map((r) => ({ hole: Number(r.hole), par: Number(r.par), yards: Number(r.yards), hcp_w: Number(r.hcp_w) }))
     .sort((a, b) => a.hole - b.hole);
   const N = o.N || A.sims || 4000;
-  const acc = holes.map(() => ({ sum: 0, gir: 0, putts: 0, parb: 0, dbl: 0, appr: 0 }));
+  const acc = holes.map(() => ({ sum: 0, gir: 0, putts: 0, parb: 0, dbl: 0, appr: 0, gir_parb: 0, gir_3p: 0, ud_made: 0, pen: 0, tp: 0 }));
   const totals = [], girs = [], puttT = [], dbls = [];
   const k = { birdies: 0, pars: 0, bogeys: 0, doubles: 0, birdie_strokes: 0, bogey_strokes: 0, double_strokes: 0, ud_att: 0, ud_made: 0, pens: 0, three_putts: 0 };
   for (let i = 0; i < N; i++) {
@@ -84,6 +84,9 @@ window.golfSim = function (courseRows, wedgeRows, assumptionRows, curveRows, cou
       else { k.birdies++; k.birdie_strokes += -diff; }
       if (!r.gir) { k.ud_att++; if (diff <= 0) k.ud_made++; }
       if (r.putts >= 3) k.three_putts++;
+      if (r.gir) { if (diff <= 0) a.gir_parb++; if (r.putts >= 3) a.gir_3p++; }
+      else { if (diff <= 0) a.ud_made++; if (r.pen) a.pen++; }
+      if (r.putts >= 3) a.tp++;
       k.pens += r.pen;
       t += r.score; g += r.gir; pt += r.putts;
     });

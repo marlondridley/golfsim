@@ -112,6 +112,61 @@
     });
   });
 
+  dash.draw('improvePlan', (el) => {
+    const d = dash.data('improve_plan');
+    el.replaceChildren();
+    if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? 'Failed to load' : 'Working it out…'; return; }
+    const P = d.data;
+    const mkEl = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+    const steps = [['1', 'Test', 'Putting game, wedge matrix, PDI session, rounds'], ['2', 'Simulate', `The app plays ${P.course} 1,500 times with her numbers`], ['3', 'Practice', 'Spend most time on the skill worth the most strokes'], ['4', 'Retest', 'Log the new numbers and watch the score move']];
+    const strip = mkEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:4px 0 14px');
+    steps.forEach(([n, t, s], i) => {
+      const b = mkEl('div', 'border:1px solid var(--color-border-line);border-radius:10px;padding:8px 10px;position:relative');
+      const h = mkEl('div', 'font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px');
+      const dot = mkEl('span', `display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:${dash.colors[0]};color:#fff;font-size:12px`, n);
+      h.append(dot, t + (i === 3 ? ' ↺' : ' →'));
+      b.append(h, mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:3px;line-height:1.35', s));
+      strip.appendChild(b);
+    });
+    el.appendChild(strip);
+
+    if (P.putt) {
+      const box = mkEl('div', 'border-left:4px solid var(--color-ok);background:color-mix(in srgb, var(--color-ok) 8%, transparent);padding:8px 12px;margin:0 0 14px');
+      box.appendChild(mkEl('div', 'font-weight:600;font-size:14px', `Proof it works: the ${P.putt.date ? d3.utcFormat('%b %-d')(new Date(P.putt.date)) + ' ' : ''}putting test`));
+      const parts = P.putt.rows.map((r) => `${r.ft} ft ${r.before}% → ${r.after}%`).join(' · ');
+      const msg = P.putt.saved > 0 ? `The simulator now expects ${P.putt.after} instead of ${P.putt.before}: about ${P.putt.saved} strokes saved every round, just from these putts.` : (P.putt.saved < 0 ? `Overall the simulator expects ${P.putt.after} instead of ${P.putt.before} (${-P.putt.saved} more), because the 8-footers dropped.` : 'Overall the expected score barely moved.');
+      box.appendChild(mkEl('div', 'font-size:13px;margin-top:2px', `${parts}. ${msg}`));
+      el.appendChild(box);
+    }
+
+    el.appendChild(mkEl('div', 'font-weight:600;font-size:15px;margin:2px 0 2px', 'What is worth the most right now'));
+    el.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-bottom:8px', `Strokes saved per round at ${P.course} with a ${P.drive}-yd drive, if she closes half the gap to a scratch player in that one skill. Change the course or drive above and this re-ranks.`));
+    const max = Math.max(0.1, ...P.levers.map((l) => l.saved));
+    P.levers.forEach((l, i) => {
+      const top = i === 0;
+      const row = mkEl('div', `display:grid;grid-template-columns:minmax(120px,160px) 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:10px;margin-bottom:6px;${top ? `border:2px solid ${dash.colors[1]}` : 'border:1px solid var(--color-border-line)'}`);
+      const left = mkEl('div', '');
+      left.appendChild(mkEl('div', 'font-weight:600;font-size:14px', l.label));
+      if (top) left.appendChild(mkEl('div', `display:inline-block;margin-top:3px;font-size:11px;padding:1px 7px;border-radius:999px;background:${dash.colors[1]};color:#fff`, 'Start here'));
+      const right = mkEl('div', '');
+      const barRow = mkEl('div', 'display:flex;align-items:center;gap:8px');
+      const track = mkEl('div', 'flex:1;height:14px;border-radius:3px;background:var(--cds-chart-grid)');
+      track.appendChild(mkEl('div', `height:100%;width:${Math.max(2, (Math.max(0, l.saved) / max) * 100)}%;border-radius:3px;background:${top ? dash.colors[1] : dash.colors[0]}`));
+      barRow.append(track, mkEl('div', 'font-weight:600;font-size:14px;min-width:86px;text-align:right', `${l.saved > 0 ? '−' : ''}${Math.abs(l.saved)} strokes`));
+      right.append(barRow, mkEl('div', 'font-size:12.5px;margin-top:4px', l.how), mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:2px', `Practice: ${l.drill} · Retest: ${l.retest}`));
+      row.append(left, right);
+      el.appendChild(row);
+    });
+
+    if (P.issues.length) {
+      const box = mkEl('div', 'border-left:4px solid var(--color-warn);background:color-mix(in srgb, var(--color-warn) 8%, transparent);padding:8px 12px;margin-top:10px');
+      box.appendChild(mkEl('div', 'font-weight:600;font-size:14px', 'Check this data before trusting it'));
+      P.issues.forEach((t) => box.appendChild(mkEl('div', 'font-size:13px;margin-top:2px', t)));
+      box.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:4px', 'Bad numbers in = bad advice out. See the stairs check further down.'));
+      el.appendChild(box);
+    }
+  });
+
   dash.draw('holeRows', (tb) => {
     const d = dash.data('sim_holes');
     tb.replaceChildren();
