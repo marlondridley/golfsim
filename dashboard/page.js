@@ -61,6 +61,57 @@
     });
   });
 
+  dash.draw('wedgeStairs', (el) => {
+    const d = dash.data('wedge_setups');
+    el.replaceChildren();
+    if (d.status !== 'ok' || !d.data.length) { el.textContent = d.status === 'error' ? 'Failed to load' : '—'; return; }
+    const clubs = ['PW', '52°', '56°', '60°'];
+    const swings = [['Shoulder', dash.colors[0], null, -8], ['Chest', dash.colors[1], '7 3', -8], ['Hip', dash.colors[2], '2 3', 15]];
+    const mats = [...new Set(d.data.map((r) => r.matrix))];
+    const val = (r) => (r.carry_hi != null && r.carry_hi !== '' ? (Number(r.carry) + Number(r.carry_hi)) / 2 : Number(r.carry));
+    const txt = (r) => (r.carry_hi != null && r.carry_hi !== '' ? `${r.carry}–${r.carry_hi}` : String(r.carry));
+    const legend = document.createElement('div');
+    legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--color-fg-muted);margin-bottom:10px';
+    swings.forEach(([s, c, dash_]) => { const sp = document.createElement('span'); sp.style.cssText = 'display:flex;align-items:center;gap:6px'; sp.innerHTML = `<svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="${c}" stroke-width="2.5" ${dash_ ? `stroke-dasharray="${dash_}"` : ''}/></svg>`; sp.append(s); legend.appendChild(sp); });
+    el.appendChild(legend);
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px';
+    el.appendChild(grid);
+    const tip = d3.select(el).style('position', 'relative').append('div').attr('class', 'tip').style('opacity', 0);
+    mats.forEach((m) => {
+      const rows = d.data.filter((r) => r.matrix === m);
+      let issue = null;
+      swings.forEach(([s]) => {
+        const seq = clubs.map((c) => rows.find((r) => r.club === c && r.swing === s)).filter(Boolean);
+        for (let i = 1; i < seq.length && !issue; i++) if (val(seq[i]) > val(seq[i - 1])) issue = `${seq[i].club} ${s.toLowerCase()} goes back up (${txt(seq[i - 1])} → ${txt(seq[i])})`;
+      });
+      const card = document.createElement('div');
+      card.style.cssText = `border:1px solid ${issue ? 'var(--color-bad)' : 'var(--color-border-line)'};border-radius:10px;padding:10px 12px`;
+      const h = document.createElement('div'); h.style.cssText = 'font-weight:500;font-size:14px'; h.textContent = m;
+      const b = document.createElement('div'); b.style.cssText = `font-size:12px;margin:2px 0 4px;color:${issue ? 'var(--color-bad)' : 'var(--color-ok)'}`;
+      b.textContent = issue ? `✗ ${issue}` : '✓ Stairs go down';
+      card.append(h, b); grid.appendChild(card);
+      const W = 260, H = 170, mg = { t: 16, r: 14, b: 22, l: 14 };
+      const x = d3.scalePoint().domain(clubs).range([mg.l, W - mg.r]).padding(0.3);
+      const y = d3.scaleLinear().domain([0, 115]).range([H - mg.b, mg.t]);
+      const svg = d3.select(card).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+        .attr('aria-label', `${m}: ` + swings.map(([s]) => s + ' ' + clubs.map((c) => { const r = rows.find((q) => q.club === c && q.swing === s); return r ? txt(r) : '—'; }).join(', ')).join('; '));
+      svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickSize(0)).call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('text').attr('dy', '1em'));
+      [50, 100].forEach((v) => svg.append('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--cds-chart-grid)'));
+      swings.forEach(([s, c, dash_, dy]) => {
+        const pts = clubs.map((cl) => rows.find((r) => r.club === cl && r.swing === s)).filter(Boolean);
+        if (!pts.length) return;
+        svg.append('path').attr('d', d3.line().x((r) => x(r.club)).y((r) => y(val(r)))(pts)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2.5).attr('stroke-dasharray', dash_);
+        const g = svg.append('g').selectAll('g').data(pts).join('g').attr('transform', (r) => `translate(${x(r.club)},${y(val(r))})`);
+        g.append('circle').attr('r', 4).attr('fill', c).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5)
+          .on('pointerenter pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); tip.style('opacity', 1).text(`${r.club} / ${r.swing} / ${m} / ${txt(r)} yds`).style('left', Math.max(0, px - 80) + 'px').style('top', Math.max(0, py - 34) + 'px'); })
+          .on('pointerleave', () => tip.style('opacity', 0));
+        g.append('text').attr('y', (r) => { if (s !== 'Chest') return dy; const sh = rows.find((q) => q.club === r.club && q.swing === 'Shoulder'); return sh && Math.abs(val(sh) - val(r)) < 12 ? 15 : dy; }).attr('text-anchor', 'middle').style('font-size', '11px').style('font-weight', 500).style('fill', 'var(--color-fg)')
+          .style('paint-order', 'stroke').style('stroke', 'var(--color-panel)').style('stroke-width', 3).text(txt);
+      });
+    });
+  });
+
   dash.draw('holeRows', (tb) => {
     const d = dash.data('sim_holes');
     tb.replaceChildren();
