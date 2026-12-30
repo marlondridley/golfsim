@@ -156,14 +156,15 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <div class="card" id="t-bench"><div class="tlabel">Gap to Prep Preview top-5 (78–80)</div><div class="big" data-draw="gap" data-source="sim_summary" data-field="gap_to_top5" data-row="0">—</div><div class="tlabel">strokes vs 79 midpoint</div></div>
   </section>
 
-  <section class="card" id="improve">
-    <h2>How the numbers make her better</h2>
-    <div data-draw="improvePlan" data-source="improve_plan"></div>
-  </section>
-
-  <section class="card" id="top3">
-    <h2>How the top 3 score, and where she loses strokes to them</h2>
-    <div data-draw="top3Profile" data-source="top3_profile"></div>
+  <section class="card" id="report">
+    <h2>Nailah's game report</h2>
+    <div data-draw="gameReport" data-source="improve_plan top3_profile"></div>
+    <details style="margin-top:14px">
+      <summary class="btn" style="display:inline-block">Show the full analysis</summary>
+      <div style="margin-top:12px" data-draw="improvePlan" data-source="improve_plan"></div>
+      <h3 style="margin:18px 0 6px">How the top 3 score, by hole type</h3>
+      <div data-draw="top3Profile" data-source="top3_profile"></div>
+    </details>
   </section>
 
   <section class="two">

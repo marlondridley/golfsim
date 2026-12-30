@@ -233,6 +233,70 @@
     el.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:6px;line-height:1.45', `"Per round" is how many holes of that type an average tournament course on file has (${P.courses} courses). "Strokes a round" is what she gives away to the top 3 on those holes; red is half a stroke or more. The top-3 green-hit estimate assumes they two-putt 95% of greens and get up and down half the time. Only 3 tournament courses have green maps so far, too few to split this by green size or slope yet.`));
   });
 
+  dash.draw('gameReport', (el) => {
+    const a = dash.data('improve_plan'), b = dash.data('top3_profile');
+    el.replaceChildren();
+    if (a.status === 'error' || b.status === 'error') { el.textContent = 'Failed to load'; return; }
+    if (a.status !== 'ok' || b.status !== 'ok' || !a.data || !b.data) { el.textContent = 'Working it out…'; return; }
+    const P = a.data, T = b.data;
+    const mkEl = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+    const n1 = (v) => Math.abs(v).toFixed(1);
+    const vp = (v) => (Math.abs(v) < 0.05 ? 'even' : (v > 0 ? '+' : '−') + n1(v));
+    const row = (k) => T.rows.find((r) => r.key === k);
+    const sumGap = (keys) => d3.sum(keys.map(row).filter(Boolean), (r) => r.gap_round || 0);
+    const topTot = d3.sum(T.rows, (r) => r.top_avg * r.per_round), herTot = d3.sum(T.rows, (r) => (r.her_avg || 0) * r.per_round);
+    const sec = (title) => { const s = mkEl('div', 'margin-top:14px'); s.appendChild(mkEl('div', 'font-weight:600;font-size:15px;margin-bottom:6px', title)); el.appendChild(s); return s; };
+    const p = (parent, text, css) => parent.appendChild(mkEl('div', 'font-size:14px;line-height:1.5;' + (css || ''), text));
+
+    const head = mkEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px');
+    [['Nailah (simulated)', vp(herTot), 'on a typical tournament course'], ['Top 3 finishers', vp(topTot), 'same holes, real scores'], ['The gap', n1(herTot - topTot) + ' strokes', 'a round']].forEach(([l, v, s2], i) => {
+      const t = mkEl('div', `border-radius:10px;padding:10px 12px;background:var(--cds-chart-grid)${i === 2 ? `;outline:2px solid ${dash.colors[1]}` : ''}`);
+      t.append(mkEl('div', 'font-size:12px;color:var(--color-fg-muted)', l), mkEl('div', 'font-size:24px;font-weight:600', v), mkEl('div', 'font-size:12px;color:var(--color-fg-muted)', s2));
+      head.appendChild(t);
+    });
+    el.appendChild(head);
+
+    const s1 = sec('Where the strokes go');
+    const lost = T.rows.filter((r) => r.gap_round != null && r.gap_round > 0).sort((x, y) => y.gap_round - x.gap_round).slice(0, 4);
+    const mx = Math.max(0.1, ...lost.map((r) => r.gap_round));
+    lost.forEach((r) => {
+      const g = mkEl('div', 'display:grid;grid-template-columns:minmax(150px,190px) 1fr auto;gap:10px;align-items:center;margin:3px 0');
+      const tr = mkEl('div', 'height:12px;border-radius:3px;background:var(--cds-chart-grid)');
+      tr.appendChild(mkEl('div', `height:100%;width:${(r.gap_round / mx) * 100}%;border-radius:3px;background:var(--color-bad)`));
+      g.append(mkEl('div', 'font-size:13px', r.type.replace(' · ', ', ')), tr, mkEl('div', 'font-size:13px;font-weight:600;min-width:70px;text-align:right', n1(r.gap_round) + ' a round'));
+      s1.appendChild(g);
+    });
+    const p3 = ['p3b', 'p3c'].map(row).filter(Boolean);
+    if (p3.length) {
+      const n = d3.sum(p3, (r) => r.n), tp = Math.round(d3.sum(p3, (r) => r.top_parb * r.n) / n), hp = Math.round(d3.sum(p3, (r) => (r.her_parb || 0) * r.n) / n);
+      p(s1, `Par 3s of 121–170 yds show ball control best: one swing, no driver. The top 3 make par or better ${tp}% of the time; Nailah ${hp}%.`, 'margin-top:6px');
+    }
+
+    const s2 = sec('What to practice, in this order');
+    const W = P.wedge, PL = P.putt_lever, TR = P.levers.find((l) => l.key === 'trouble'), DR = P.levers.find((l) => l.key === 'drive');
+    const items = [];
+    if (W) items.push(['Wedges and short irons into the green', `Target: 1 in 4 shots from 100 yds and in, and on short par 3s, finishing within 4 yds (12 ft). Worth about ${n1(W.saved)} strokes a round by itself (she has ${W.per_round} wedges a round; ${W.today_in12 == null ? 'few' : W.today_in12 + '%'} finish that close now), and par 3s of 121–170 yds cost her ${n1(sumGap(['p3b', 'p3c']))} a round against the top 3.`, `Drill: wedge matrix stock swings to a 4-yd circle; 9-ball matrix. Retest: new wedge matrix + PDI session.`]);
+    if (PL) items.push(['Putts from 4 to 10 ft', `${PL.how.replace('Halfway to a scratch player: ', 'Target: ')}. Worth about ${n1(PL.saved)} strokes a round. Together with the wedge target: ${n1(P.both)}, because closer wedges only pay off when those putts drop.`, 'Drill: 4-6-8 game and the 3-ft circle. Retest: 4-6-8 game on the Training page.']);
+    if (TR || DR) items.push(['No doubles on long holes', `The top 3 double only ${row('p4d') ? row('p4d').top_dbl : '—'}% of long par 4s; the simulator has her at ${row('p4d') && row('p4d').her_dbl != null ? row('p4d').her_dbl : '—'}%. Play to the safe side and lay up to a full wedge instead of forcing it. Half as much trouble is worth about ${TR ? n1(TR.saved) : '—'} strokes; 10 more yards off the tee about ${DR ? n1(DR.saved) : '—'}.`, 'Drill: caddie-card tee aims; PDI 6-ball driver test; speed training. Retest: PDI driver /6, Rypstick.']);
+    items.forEach(([t, body, drill], i) => {
+      const c = mkEl('div', `display:grid;grid-template-columns:30px 1fr;gap:8px;padding:9px 10px;border-radius:10px;margin-bottom:6px;border:${i === 0 ? `2px solid ${dash.colors[1]}` : '1px solid var(--color-border-line)'}`);
+      c.appendChild(mkEl('div', `width:24px;height:24px;border-radius:50%;background:${i === 0 ? dash.colors[1] : dash.colors[0]};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px`, String(i + 1)));
+      const r = mkEl('div', '');
+      r.append(mkEl('div', 'font-weight:600;font-size:14px', t), mkEl('div', 'font-size:13.5px;line-height:1.5;margin-top:2px', body), mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:3px', drill));
+      c.appendChild(r); s2.appendChild(c);
+    });
+
+    if (P.putt) {
+      const s3 = sec('Proof the practice shows up');
+      p(s3, `Putting test ${P.putt.date ? d3.utcFormat('%b %-d')(new Date(P.putt.date)) : ''}: ${P.putt.rows.map((r) => `${r.ft} ft ${r.before}→${r.after}%`).join(', ')}. The simulator's score at ${P.course} moved from ${P.putt.before.toFixed(1)} to ${P.putt.after.toFixed(1)}${P.putt.saved > 0 ? `, about ${n1(P.putt.saved)} strokes a round` : ''}. Every new test you log on the Training page updates this report.`);
+    }
+    if (P.issues.length) {
+      const s4 = sec('Check before trusting');
+      P.issues.forEach((t) => p(s4, t, 'color:var(--color-warn)'));
+    }
+    el.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:12px;line-height:1.45', `Top-3 numbers: ${T.scores} real hole scores from ${T.players} top-3 finishers in ${T.events} junior girls' tournaments. Nailah's numbers come from the simulator (her wedge matrix, putting test and estimates), not her own tournament scores yet; log rounds hole by hole to replace them. Benchmarks for "good": Shot Scope says scratch players average 31 ft from 100 yds and hit 70% of greens.`));
+  });
+
   dash.draw('holeRows', (tb) => {
     const d = dash.data('sim_holes');
     tb.replaceChildren();
