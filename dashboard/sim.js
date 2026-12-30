@@ -1,5 +1,5 @@
 window.golfSim = function (courseRows, wedgeRows, assumptionRows, curveRows, courseId, drive, opts) {
-  const o = Object.assign({ app: 0, trouble: 0, chip: 0, putt: 0, strength: 1, N: null, seed: 20260817 }, opts || {});
+  const o = Object.assign({ app: 0, trouble: 0, chip: 0, putt: 0, strength: 1, N: null, seed: 20260817, wedge: null }, opts || {});
   const A = {};
   assumptionRows.forEach((r) => { A[r.param] = Number(r.value); });
   const S = (k) => (A[k + '_scratch'] == null || isNaN(A[k + '_scratch']) ? A[k] : A[k + '_scratch']);
@@ -20,6 +20,7 @@ window.golfSim = function (courseRows, wedgeRows, assumptionRows, curveRows, cou
   const makeP = (ft) => (makeS.length && o.putt > 0 ? (1 - o.putt) * interp(ft, make) + o.putt * interp(ft, makeS) : interp(ft, make));
   const latest = wedgeRows.reduce((m, r) => (r.session_date > m ? r.session_date : m), '');
   const stock = wedgeRows.filter((r) => r.session_date === latest).map((r) => Number(r.carry) * o.strength);
+  const w100 = { att: 0, gir: 0, in12: 0 };
   let s = o.seed;
   const rnd = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const gauss = (m, sd) => m + sd * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
@@ -53,15 +54,18 @@ window.golfSim = function (courseRows, wedgeRows, assumptionRows, curveRows, cou
     const appr = d;
     st++;
     let gir = false, ft;
-    if (rnd() < girP(d)) {
+    const W = o.wedge && d <= o.wedge.max ? o.wedge : null;
+    if (rnd() < (W && W.gir != null ? Math.max(W.gir, W.in12 || 0) : girP(d))) {
       gir = true;
       const bonus = stock.some((c) => Math.abs(c - d) <= 4) ? A.stock_bonus : 1;
       ft = Math.max(3, prox * d / o.strength * bonus * Math.exp(gauss(0, 0.45)));
+      if (W && W.in12 != null) ft = rnd() < W.in12 / Math.max(W.gir, W.in12) ? uni(2, 12) : Math.max(12, ft);
     } else {
       st++;
       if (rnd() < chipFail) st++;
       ft = uni(chipLo, chipHi);
     }
+    if (d <= 100) { w100.att++; if (gir) { w100.gir++; if (ft <= 12) w100.in12++; } }
     const p = putts(ft);
     return { score: st + p, gir, putts: p, appr, pen };
   };
@@ -94,6 +98,9 @@ window.golfSim = function (courseRows, wedgeRows, assumptionRows, curveRows, cou
   }
   const per = {}; Object.keys(k).forEach((x) => { per[x] = k[x] / N; });
   per.ud_pct = k.ud_att ? k.ud_made / k.ud_att : null;
+  per.w100_per_round = w100.att / N;
+  per.w100_gir = w100.att ? w100.gir / w100.att : null;
+  per.w100_in12 = w100.att ? w100.in12 / w100.att : null;
   return { holes, acc, totals, girs, puttT, dbls, N, par: holes.reduce((x, h) => x + h.par, 0), per };
 };
 window.gsFmtVs = (v) => (v === 0 ? 'E' : (v > 0 ? '+' : '') + d3.format('.1f')(v));

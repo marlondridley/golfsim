@@ -118,17 +118,38 @@
     if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? 'Failed to load' : 'Working it out…'; return; }
     const P = d.data;
     const mkEl = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
-    const steps = [['1', 'Test', 'Putting game, wedge matrix, PDI session, rounds'], ['2', 'Simulate', `The app plays ${P.course} 1,500 times with her numbers`], ['3', 'Practice', 'Spend most time on the skill worth the most strokes'], ['4', 'Retest', 'Log the new numbers and watch the score move']];
+    const strokes = (v) => `${v > 0 ? '−' : v < 0 ? '+' : ''}${Math.abs(v).toFixed(1)} strokes`;
+    const n1 = (v) => Math.abs(v).toFixed(1);
+    const steps = [['1', 'Test', 'Wedge matrix, putting game, PDI session, rounds'], ['2', 'Simulate', `The app plays ${P.course} thousands of times with her numbers`], ['3', 'Practice', 'Spend the most time where the strokes are'], ['4', 'Retest', 'Log the new numbers and watch the score move']];
     const strip = mkEl('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:4px 0 14px');
-    steps.forEach(([n, t, s], i) => {
-      const b = mkEl('div', 'border:1px solid var(--color-border-line);border-radius:10px;padding:8px 10px;position:relative');
+    steps.forEach(([n, t, s2], i) => {
+      const bx = mkEl('div', 'border:1px solid var(--color-border-line);border-radius:10px;padding:8px 10px');
       const h = mkEl('div', 'font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px');
-      const dot = mkEl('span', `display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:${dash.colors[0]};color:#fff;font-size:12px`, n);
-      h.append(dot, t + (i === 3 ? ' ↺' : ' →'));
-      b.append(h, mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:3px;line-height:1.35', s));
-      strip.appendChild(b);
+      h.append(mkEl('span', `display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:${dash.colors[0]};color:#fff;font-size:12px`, n), t + (i === 3 ? ' ↺' : ' →'));
+      bx.append(h, mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:3px;line-height:1.35', s2));
+      strip.appendChild(bx);
     });
     el.appendChild(strip);
+
+    const W = P.wedge;
+    if (W) {
+      const z = mkEl('div', `border:2px solid ${dash.colors[1]};border-radius:12px;padding:12px 14px;margin-bottom:14px`);
+      z.appendChild(mkEl('div', 'font-weight:600;font-size:16px', 'Scoring zone: wedges inside 100 yards'));
+      z.appendChild(mkEl('div', 'font-size:13px;margin:3px 0 10px;line-height:1.45', `She gets about ${W.per_round} approach shots from 100 yards or closer per round at ${P.course}. Right now the model has ${W.today_in12 == null ? 'few' : `about ${W.today_in12}%`} of them finishing within 4 yards (12 ft). Each wedge that finishes inside 12 ft turns a likely two-putt into a real birdie or par putt.`));
+      const max = Math.max(0.1, ...W.ladder.map((r) => r.saved));
+      W.ladder.forEach((r, i) => {
+        const row = mkEl('div', 'display:grid;grid-template-columns:minmax(130px,170px) 1fr auto;gap:10px;align-items:center;margin:4px 0');
+        row.appendChild(mkEl('div', 'font-size:13px;font-weight:600', i === 0 ? 'Land 1 in 4 inside 12 ft' : i === 1 ? '1 in 2 inside 12 ft' : 'Every wedge inside 12 ft'));
+        const track = mkEl('div', 'height:14px;border-radius:3px;background:var(--cds-chart-grid)');
+        track.appendChild(mkEl('div', `height:100%;width:${Math.max(2, (Math.max(0, r.saved) / max) * 100)}%;border-radius:3px;background:${dash.colors[1]};opacity:${i === 0 ? 1 : i === 1 ? 0.75 : 0.5}`));
+        row.append(track, mkEl('div', 'font-size:14px;font-weight:600;min-width:86px;text-align:right', strokes(r.saved)));
+        z.appendChild(row);
+      });
+      if (P.putt_lever) z.appendChild(mkEl('div', 'font-size:13px;margin-top:10px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb, var(--color-ok) 10%, transparent)', `Wedges and putting work together: 1 in 4 wedges inside 12 ft plus putting halfway to scratch saves ${n1(P.both)} strokes a round, more than either alone (${n1(W.saved)} and ${n1(P.putt_lever.saved)}). Closer wedges only pay off if the 6–12 footers drop.`));
+      z.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:8px;line-height:1.45', 'How good is good (Shot Scope, from 100 yds, all shots): scratch averages 31 ft from the hole and hits 70% of greens; a 10-handicap 49 ft and 49%. Even 5-handicaps put only about 1 in 9 wedges from 50–100 yds inside 15 ft, and PGA Tour players average about 18 ft from 75–100 yds (Arccos). So 1 in 4 inside 12 ft is an elite target.'));
+      z.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:4px', `Practice: ${W.drill} · Retest: ${W.retest}`));
+      el.appendChild(z);
+    }
 
     if (P.putt) {
       const box = mkEl('div', 'border-left:4px solid var(--color-ok);background:color-mix(in srgb, var(--color-ok) 8%, transparent);padding:8px 12px;margin:0 0 14px');
@@ -139,22 +160,19 @@
       el.appendChild(box);
     }
 
-    el.appendChild(mkEl('div', 'font-weight:600;font-size:15px;margin:2px 0 2px', 'What is worth the most right now'));
-    el.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-bottom:8px', `Strokes saved per round at ${P.course} with a ${P.drive}-yd drive, if she closes half the gap to a scratch player in that one skill. Change the course or drive above and this re-ranks.`));
-    const max = Math.max(0.1, ...P.levers.map((l) => l.saved));
-    P.levers.forEach((l, i) => {
-      const top = i === 0;
-      const row = mkEl('div', `display:grid;grid-template-columns:minmax(120px,160px) 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:10px;margin-bottom:6px;${top ? `border:2px solid ${dash.colors[1]}` : 'border:1px solid var(--color-border-line)'}`);
-      const left = mkEl('div', '');
-      left.appendChild(mkEl('div', 'font-weight:600;font-size:14px', l.label));
-      if (top) left.appendChild(mkEl('div', `display:inline-block;margin-top:3px;font-size:11px;padding:1px 7px;border-radius:999px;background:${dash.colors[1]};color:#fff`, 'Start here'));
+    el.appendChild(mkEl('div', 'font-weight:600;font-size:15px;margin:2px 0 2px', 'The other skills'));
+    el.appendChild(mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-bottom:8px', `Strokes saved per round at ${P.course} with a ${P.drive}-yd drive, each skill on its own. Change the course or drive above and this re-ranks.`));
+    const max2 = Math.max(0.1, ...P.levers.map((l) => l.saved));
+    P.levers.forEach((l) => {
+      const row = mkEl('div', 'display:grid;grid-template-columns:minmax(120px,160px) 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:10px;margin-bottom:6px;border:1px solid var(--color-border-line)');
+      row.appendChild(mkEl('div', 'font-weight:600;font-size:14px', l.label));
       const right = mkEl('div', '');
       const barRow = mkEl('div', 'display:flex;align-items:center;gap:8px');
       const track = mkEl('div', 'flex:1;height:14px;border-radius:3px;background:var(--cds-chart-grid)');
-      track.appendChild(mkEl('div', `height:100%;width:${Math.max(2, (Math.max(0, l.saved) / max) * 100)}%;border-radius:3px;background:${top ? dash.colors[1] : dash.colors[0]}`));
-      barRow.append(track, mkEl('div', 'font-weight:600;font-size:14px;min-width:86px;text-align:right', `${l.saved > 0 ? '−' : ''}${Math.abs(l.saved)} strokes`));
+      track.appendChild(mkEl('div', `height:100%;width:${Math.max(2, (Math.max(0, l.saved) / max2) * 100)}%;border-radius:3px;background:${dash.colors[0]}`));
+      barRow.append(track, mkEl('div', 'font-weight:600;font-size:14px;min-width:86px;text-align:right', strokes(l.saved)));
       right.append(barRow, mkEl('div', 'font-size:12.5px;margin-top:4px', l.how), mkEl('div', 'font-size:12px;color:var(--color-fg-muted);margin-top:2px', `Practice: ${l.drill} · Retest: ${l.retest}`));
-      row.append(left, right);
+      row.appendChild(right);
       el.appendChild(row);
     });
 

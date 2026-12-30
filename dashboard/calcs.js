@@ -1150,32 +1150,42 @@ dash.calc('rounds_all', {
 dash.calc('improve_plan', {
   inputs: ['courses', 'wedge_matrix', 'assumptions', 'curves', 'curves_live', 'wedge_setups'],
   title: 'What practice is worth',
-  description: 'Plays the chosen course with each skill moved halfway to a scratch player on its own (and 10 more yards off the tee), and shows how many strokes each saves. Also measures what the latest putting test changed, and flags wedge numbers that look off.',
+  description: 'Plays the chosen course with one skill improved at a time and shows how many strokes each saves per round: wedges inside 100 yards finishing within 12 ft (1 in 4, 1 in 2, every time), putting halfway to a scratch player, short game, trouble and 10 more yards. Also measures what the latest putting test changed, and flags wedge numbers that look off.',
   fn: (courses, wedges, assumptions, curves, live, setups) => {
     if (!courses.length || !assumptions.length || !curves.length) return null;
     const p = dash.params(), cid = p.course, drive = Number(p.drive);
     const c = courses.find((r) => r.course_id === cid);
     if (!c) return null;
-    const run = (cv, x) => d3.mean(window.golfSim(courses, wedges, assumptions, cv, cid, x.drive || drive, Object.assign({ N: 1500 }, x)).totals);
     const cur = live && live.length ? live : curves;
-    const base = run(cur, {});
+    const sim = (cv, x) => window.golfSim(courses, wedges, assumptions, cv, cid, (x && x.drive) || drive, Object.assign({ N: 3000 }, x));
+    const mean = (r) => d3.mean(r.totals);
+    const b = sim(cur, {}), base = mean(b);
+    const saved = (x) => +(base - mean(sim(cur, x))).toFixed(1);
+    const W25 = { max: 100, gir: 0.72, in12: 0.25 }, W50 = { max: 100, gir: 0.8, in12: 0.5 }, WALL = { max: 100, gir: 1, in12: 1 };
+    const mk = (cv, name) => { const o = {}; cv.filter((r) => r.curve === name).forEach((r) => { o[Number(r.x)] = Number(r.y); }); return o; };
+    const her = mk(cur, 'make'), scr = mk(cur, 'make_scratch');
+    const half = [4, 6, 8].map((ft) => `${ft} ft ${Math.round(100 * her[ft])}→${Math.round(100 * (her[ft] + (scr[ft] - her[ft]) / 2))}%`).join(', ');
     const L = [
-      { key: 'putt', label: 'Putting', how: 'Make more 3–10 footers and leave lag putts close', drill: '4-6-8 game and the 3-ft circle', retest: '4-6-8 game on the Training page', x: { putt: 0.5 } },
-      { key: 'chip', label: 'Short game', how: 'Get up and down more often after missing a green', drill: 'Up-and-down game from 10–20 yds; PDI wedge ladder', retest: 'PDI session: 3/10/20-yd wedges', x: { chip: 0.5 } },
-      { key: 'app', label: 'Approach shots', how: 'Hit more greens from 80–150 yds', drill: 'Wedge matrix stock numbers and the 9-ball matrix', retest: 'New wedge matrix + PDI 9-ball', x: { app: 0.5 } },
-      { key: 'trouble', label: 'Avoiding trouble', how: 'Fewer penalty shots and doubles', drill: 'Caddie-card tee aims; PDI 6-ball driver fairway test', retest: 'PDI session: driver /6', x: { trouble: 0.5 } },
+      { key: 'wedge', label: 'Wedges inside 100 yds', how: 'Land 1 in 4 wedges within 4 yds (12 ft) of the hole', drill: 'Wedge matrix stock swings to a 4-yd circle; PDI 9-ball matrix', retest: 'PDI session: 9-ball matrix + 3/10/20-yd wedges', x: { wedge: W25 },
+        ladder: [{ label: '1 in 4 inside 12 ft', saved: null }, { label: '1 in 2', saved: saved({ wedge: W50 }) }, { label: 'every wedge', saved: saved({ wedge: WALL }) }],
+        today_in12: b.per.w100_in12 == null ? null : Math.round(100 * b.per.w100_in12), per_round: +b.per.w100_per_round.toFixed(1) },
+      { key: 'putt', label: 'Putting', how: `Halfway to a scratch player: ${half}`, drill: '4-6-8 game and the 3-ft circle', retest: '4-6-8 game on the Training page', x: { putt: 0.5 } },
+      { key: 'chip', label: 'Short game', how: 'Get up and down more often after missing a green (halfway to scratch)', drill: 'Up-and-down game from 10–20 yds', retest: 'PDI session: 3/10/20-yd wedges', x: { chip: 0.5 } },
+      { key: 'trouble', label: 'Avoiding trouble', how: 'Half as many penalty shots and punch-outs', drill: 'Caddie-card tee aims; PDI 6-ball driver fairway test', retest: 'PDI session: driver /6', x: { trouble: 0.5 } },
       { key: 'drive', label: 'Distance', how: '10 more yards off the tee', drill: 'Speed training (Rypstick) and med-ball work', retest: 'Rypstick / MLM2PRO driver speed', x: { drive: drive + 10 } },
-    ].map((l) => ({ key: l.key, label: l.label, how: l.how, drill: l.drill, retest: l.retest, saved: +(base - run(cur, l.x)).toFixed(1) }))
-      .sort((a, b) => b.saved - a.saved);
+    ].map((l) => { const out = Object.assign({}, l, { saved: saved(l.x) }); delete out.x; if (out.ladder) out.ladder[0].saved = out.saved; return out; })
+      .sort((a2, b2) => b2.saved - a2.saved);
+    const wedge = L.find((l) => l.key === 'wedge');
+    const others = L.filter((l) => l.key !== 'wedge');
+    const both = saved({ wedge: W25, putt: 0.5 });
     let putt = null;
-    const mk = (cv) => { const o = {}; cv.filter((r) => r.curve === 'make').forEach((r) => { o[Number(r.x)] = Math.round(Number(r.y) * 100); }); return o; };
+    const pct = (cv) => { const o = {}; cv.filter((r) => r.curve === 'make').forEach((r) => { o[Number(r.x)] = Math.round(Number(r.y) * 100); }); return o; };
     if (live && live.length) {
-      const a = mk(curves), b = mk(live);
-      const changed = [4, 6, 8].filter((ft) => a[ft] != null && b[ft] != null && a[ft] !== b[ft]);
-      if (changed.length) {
+      const a1 = pct(curves), b1 = pct(live);
+      if ([4, 6, 8].some((ft) => a1[ft] != null && b1[ft] != null && a1[ft] !== b1[ft])) {
         const row = live.find((r) => r.curve === 'make' && String(r.basis || '').startsWith('Training log'));
-        const old = run(curves, {});
-        putt = { date: row ? String(row.basis).replace('Training log ', '') : null, rows: [4, 6, 8].map((ft) => ({ ft, before: a[ft], after: b[ft] })), before: +old.toFixed(1), after: +base.toFixed(1), saved: +(old - base).toFixed(1) };
+        const old = mean(sim(curves, {}));
+        putt = { date: row ? String(row.basis).replace('Training log ', '') : null, rows: [4, 6, 8].map((ft) => ({ ft, before: a1[ft], after: b1[ft] })), before: +old.toFixed(1), after: +base.toFixed(1), saved: +(old - base).toFixed(1) };
       }
     }
     const issues = [];
@@ -1184,11 +1194,11 @@ dash.calc('improve_plan', {
     const last = (setups || []).reduce((m, r) => (r.session_date > m ? r.session_date : m), '');
     [...new Set((setups || []).filter((r) => r.session_date === last).map((r) => r.matrix))].forEach((m) => {
       const rows = setups.filter((r) => r.matrix === m && r.session_date === last);
-      ['Hip', 'Chest', 'Shoulder'].forEach((s) => {
-        const seq = clubs.map((cl) => rows.find((r) => r.club === cl && r.swing === s)).filter(Boolean);
-        for (let i = 1; i < seq.length; i++) if (v(seq[i]) > v(seq[i - 1])) { issues.push(`${m}: ${seq[i].club} ${s.toLowerCase()} (${seq[i].carry}) goes farther than ${seq[i - 1].club} (${seq[i - 1].carry}). More loft should go shorter, so retest it.`); break; }
+      ['Hip', 'Chest', 'Shoulder'].forEach((s2) => {
+        const seq = clubs.map((cl) => rows.find((r) => r.club === cl && r.swing === s2)).filter(Boolean);
+        for (let i = 1; i < seq.length; i++) if (v(seq[i]) > v(seq[i - 1])) { issues.push(`${m}: ${seq[i].club} ${s2.toLowerCase()} (${seq[i].carry}) goes farther than ${seq[i - 1].club} (${seq[i - 1].carry}). More loft should go shorter, so retest it.`); break; }
       });
     });
-    return { course: c.course, drive, base: +base.toFixed(1), levers: L, putt, issues };
+    return { course: c.course, drive, base: +base.toFixed(1), wedge, levers: others, both, putt_lever: others.find((l) => l.key === 'putt'), putt, issues };
   },
 });
