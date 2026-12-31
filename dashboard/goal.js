@@ -26,6 +26,7 @@
       const own = new Map((logged || []).map((r) => [`${r.date}|${r.course_id}`, Number(r.rating) || null]));
       const name = new Map((courses || []).map((c) => [c.course_id, String(c.course).split(' –')[0]]));
       const pen = d3.rollup(logH || [], (v) => d3.sum(v, (h) => h.penalties || 0), (h) => `${h.date}|${h.course_id}`);
+      const sgp = d3.rollup((logH || []).filter((h) => h.sg_putt != null), (v) => ({ sg: +d3.sum(v, (h) => h.sg_putt).toFixed(1), n: v.length }), (h) => `${h.date}|${h.course_id}`);
       return d3.groups(rounds || [], (r) => `${r.date}|${r.course_id}`).map(([k, rs]) => {
         const [date, cid] = k.split('|');
         const holes = new Set(rs.map((r) => Number(r.hole))).size;
@@ -38,6 +39,7 @@
           vs_rating: counts ? +(score - rating).toFixed(1) : null, counts,
           putts: hasG ? d3.sum(rs, (r) => Number(r.putts)) : null, gir: hasG ? d3.sum(rs, (r) => Number(r.gir)) : null,
           penalties: pen.has(k) ? pen.get(k) : null,
+          sg_putt: sgp.has(k) ? sgp.get(k).sg : null, sg_holes: sgp.has(k) ? sgp.get(k).n : 0,
         };
       }).sort((a, b) => (a.date < b.date ? -1 : 1));
     },
@@ -154,12 +156,13 @@
       const tr = document.createElement('tr');
       const tgt = r.counts ? at(r.date) : null;
       const vals = [fmt(r.date), r.course, r.holes, r.score, r.rating ?? '—', r.counts ? sg(r.vs_rating) : `${r.holes} holes: not counted`, tgt == null ? '—' : sg(tgt),
-        r.gir ?? '—', r.putts ?? '—', r.penalties ?? '—'];
+        r.gir ?? '—', r.sg_putt == null ? '—' : `${sg(r.sg_putt)}${r.sg_holes < r.holes ? ` (${r.sg_holes} holes)` : ''}`, r.penalties ?? '—'];
       vals.forEach((v, i) => {
         const td = document.createElement('td'); td.textContent = String(v);
         if (i === 1) td.className = 'wrapcell';
         if (i === 5 && r.counts && tgt != null) td.className = r.vs_rating <= tgt + 1 ? 'good' : r.vs_rating <= tgt + 3 ? 'warn' : 'bad';
         if (i === 5 && !r.counts) td.className = 'muted';
+        if (i === 8 && r.sg_putt != null) td.className = r.sg_putt >= 0 ? 'good' : r.sg_putt >= -2 ? 'warn' : 'bad';
         tr.appendChild(td);
       });
       tb.appendChild(tr);

@@ -1077,6 +1077,14 @@ dash.calc('practice_finish', {
 window.gsLogTypes = ['Drive', 'Fairway wood', 'Iron / approach', 'Pitch', 'Chip', 'Bunker', 'Putt', 'Penalty'];
 window.gsLogUnit = (type) => (type === 'Putt' ? 'ft' : type === 'Penalty' ? '' : 'yds');
 window.gsLogParse = (v) => { if (typeof v === 'string') { try { return JSON.parse(v); } catch { return null; } } return v; };
+// PGA Tour expected putts by first-putt distance (feet), Mark Broadie's strokes-gained baseline (approx.)
+window.gsPgaPuttBase = [[0, 1.0], [2, 1.01], [3, 1.04], [4, 1.13], [5, 1.23], [6, 1.34], [7, 1.42], [8, 1.5], [9, 1.56], [10, 1.61], [15, 1.78], [20, 1.87], [30, 1.98], [40, 2.06], [50, 2.14], [60, 2.21], [90, 2.4]];
+window.gsPgaPutts = (ft) => {
+  const b = window.gsPgaPuttBase, x = Math.max(0, Number(ft));
+  if (x >= b[b.length - 1][0]) return b[b.length - 1][1];
+  for (let i = 1; i < b.length; i++) if (x <= b[i][0]) { const [x0, y0] = b[i - 1], [x1, y1] = b[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); }
+  return 1;
+};
 window.gsDeriveHole = (h) => {
   const par = Number(h.par) || null, shots = Array.isArray(h.shots) ? h.shots : [];
   const n = shots.length, auto = n || null;
@@ -1091,14 +1099,21 @@ window.gsDeriveHole = (h) => {
   }
   const gir = par == null ? null : g != null ? g <= par - 2 : score != null && putts != null ? score - putts <= par - 2 : null;
   const fir = par >= 4 && shots[0] && shots[0].lie ? shots[0].lie === 'Fairway' : null;
+  let first = h.first_putt === '' || h.first_putt == null ? null : Number(h.first_putt);
+  if (first == null) {
+    const pi = shots.findIndex((s) => s.type === 'Putt');
+    const prev = pi > 0 ? shots[pi - 1] : null;
+    if (prev && prev.after !== '' && prev.after != null) first = Number(prev.after) * ((prev.after_unit || 'yds') === 'ft' ? 1 : 3);
+  }
+  const sgPutt = first != null && putts != null && putts > 0 ? +(window.gsPgaPutts(first) - putts).toFixed(2) : null;
   return { par, score, auto, mismatch: entered != null && auto != null && entered !== auto, putts, gir, fir,
-    penalties: shots.filter((s) => s.type === 'Penalty').length, shots: n };
+    penalties: shots.filter((s) => s.type === 'Penalty').length, shots: n, first_putt: first, sg_putt: sgPutt };
 };
 
 dash.calc('log_holes', {
   inputs: ['logged_rounds'],
   title: 'Logged holes',
-  description: 'One row per hole from rounds entered on the Log a round page. Score is the final score typed, or the number of shots recorded if none was typed; putts count the Putt shots; a green is hit when the shots reach the green in par minus 2 or fewer; a fairway is hit when the tee shot on a par 4 or 5 finished in the fairway.',
+  description: 'One row per hole from rounds entered on the Log a round page. Score is the final score typed, or the number of shots recorded if none was typed; putts count the Putt shots; first putt distance is typed or taken from the shot before the first putt; strokes gained putting = PGA Tour expected putts from that distance (Broadie baseline) minus her putts; a green is hit when the shots reach the green in par minus 2 or fewer; a fairway is hit when the tee shot on a par 4 or 5 finished in the fairway.',
   fn: (logged) => {
     const out = [];
     (logged || []).forEach((r) => {
@@ -1108,7 +1123,8 @@ dash.calc('log_holes', {
         if (d.score == null) return;
         out.push({ round_id: r.id, date: r.date, course_id: r.course_id, course: r.course, golfer: r.golfer || '', status: r.status || '',
           hole: Number(h.hole), yards: h.yards === '' || h.yards == null ? null : Number(h.yards), par: d.par, score: d.score, putts: d.putts,
-          gir: d.gir == null ? null : d.gir ? 1 : 0, fir: d.fir == null ? null : d.fir ? 1 : 0, penalties: d.penalties, shots: d.shots, note: h.note || '' });
+          gir: d.gir == null ? null : d.gir ? 1 : 0, fir: d.fir == null ? null : d.fir ? 1 : 0, penalties: d.penalties, shots: d.shots,
+          first_putt: d.first_putt, sg_putt: d.sg_putt, note: h.note || '' });
       });
     });
     return out.sort((a, b) => (a.date === b.date ? a.hole - b.hole : a.date < b.date ? 1 : -1));

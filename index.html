@@ -388,7 +388,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <details style="margin-top:var(--cds-gap-sm)"><summary class="muted">Every round against the goal</summary>
         <div class="wrap">
           <table class="cardplan">
-            <thead><tr><th>Date</th><th>Course</th><th>Holes</th><th>Score</th><th>Rating</th><th>vs rating</th><th>Target that day</th><th>GIR</th><th>Putts</th><th>Penalties</th></tr></thead>
+            <thead><tr><th>Date</th><th>Course</th><th>Holes</th><th>Score</th><th>Rating</th><th>vs rating</th><th>Target that day</th><th>GIR</th><th title="Strokes gained putting against the PGA Tour, from first putt distance and putts on each hole">Putting vs PGA Tour</th><th>Penalties</th></tr></thead>
             <tbody data-draw="goalRoundRows" data-source="goal_rounds goal_plan"></tbody>
           </table>
         </div>
@@ -452,6 +452,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <section class="controls">
         <label>Final score <input id="logScore" type="number" min="1" class="logtext logshort" placeholder="from shots" aria-label="Final score"></label>
         <label>Putts <input id="logPutts" type="number" min="0" class="logtext logshort" placeholder="from shots" aria-label="Putts"></label>
+        <label>First putt (ft) <input id="logFirstPutt" type="number" min="0" inputmode="numeric" class="logtext logshort" placeholder="from shots" aria-label="First putt distance in feet"></label>
         <label>Note <input id="logNote" type="text" class="logtext" aria-label="Note"></label>
       </section>
       <p class="muted" id="logNeedScore" hidden="">Add a final score or at least one shot before saving.</p>
@@ -466,7 +467,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <p class="lede" data-draw="logTotal">—</p>
       <div class="wrap">
         <table class="cardplan">
-          <thead><tr><th>Hole</th><th>Par</th><th>Yds</th><th>Score</th><th>To par</th><th>Putts</th><th>GIR</th><th>Fairway</th><th>Shots logged</th><th>Note</th></tr></thead>
+          <thead><tr><th>Hole</th><th>Par</th><th>Yds</th><th>Score</th><th>To par</th><th>Putts</th><th>1st putt (ft)</th><th>Putting vs PGA Tour</th><th>GIR</th><th>Fairway</th><th>Penalties</th><th>Shots logged</th><th>Note</th></tr></thead>
           <tbody data-draw="logSumRows"></tbody>
         </table>
       </div>

@@ -54,7 +54,7 @@
     const base = holeList().find((x) => x.hole === n) || { hole: n, par: 4, yards: null };
     const h = S.holes[n] || {};
     setVal('logPar', h.par ?? base.par); setVal('logYards', h.yards ?? base.yards ?? '');
-    setVal('logScore', h.score ?? ''); setVal('logPutts', h.putts ?? ''); setVal('logNote', h.note ?? '');
+    setVal('logScore', h.score ?? ''); setVal('logPutts', h.putts ?? ''); setVal('logFirstPutt', h.first_putt ?? ''); setVal('logNote', h.note ?? '');
     S.shots = (h.shots || []).map((s) => ({ ...s }));
     S.rev++;
     show('logUnsaved', false); show('logSaved', false);
@@ -76,6 +76,7 @@
   const holeFromForm = () => ({
     hole: S.cur, par: Number(val('logPar')) || null, yards: val('logYards') === '' ? null : Number(val('logYards')),
     score: val('logScore') === '' ? null : Number(val('logScore')), putts: val('logPutts') === '' ? null : Number(val('logPutts')),
+    first_putt: val('logFirstPutt') === '' ? null : Number(val('logFirstPutt')),
     note: val('logNote'), shots: S.shots.map((s) => ({ ...s })),
   });
   const save = async () => {
@@ -167,12 +168,14 @@
   });
   dash.draw('logAuto', (el) => {
     if (!S.meta) { el.textContent = '—'; return; }
-    const d = window.gsDeriveHole({ par: Number(val('logPar')), shots: S.shots, score: val('logScore'), putts: val('logPutts') });
+    const d = window.gsDeriveHole({ par: Number(val('logPar')), shots: S.shots, score: val('logScore'), putts: val('logPutts'), first_putt: val('logFirstPutt') });
     if (!S.shots.length) { el.textContent = 'no shots recorded: type the score (and putts if you know them)'; return; }
     const parts = [`${d.auto} shot${d.auto === 1 ? '' : 's'}`, `${S.shots.filter((s) => s.type === 'Putt').length} putts`];
     if (d.gir != null) parts.push(d.gir ? 'green in regulation' : 'missed the green in regulation');
     if (d.fir != null) parts.push(d.fir ? 'fairway hit' : 'fairway missed');
     if (d.penalties) parts.push(`${d.penalties} penalty`);
+    if (d.first_putt != null) parts.push(`first putt ${Math.round(d.first_putt)} ft`);
+    if (d.sg_putt != null) parts.push(`putting ${d.sg_putt > 0 ? '+' : d.sg_putt < 0 ? '−' : ''}${Math.abs(d.sg_putt).toFixed(2)} vs PGA Tour`);
     if (d.mismatch) parts.push(`the score typed (${val('logScore')}) differs from the shots recorded`);
     el.textContent = parts.join(' · ');
   });
@@ -183,8 +186,9 @@
       const d = window.gsDeriveHole(h);
       const tr = document.createElement('tr');
       [h.hole, d.par, h.yards ?? '—', d.score ?? '—', d.score != null && d.par ? (d.score - d.par > 0 ? '+' : '') + (d.score - d.par) : '—',
-        d.putts ?? '—', d.gir == null ? '—' : d.gir ? 'Yes' : 'No', d.fir == null ? '—' : d.fir ? 'Yes' : 'No', d.shots || '—', h.note || ''].forEach((v, i) => {
-        const td = document.createElement('td'); td.textContent = String(v); if (i === 9) td.className = 'wrapcell'; tr.appendChild(td);
+        d.putts ?? '—', d.first_putt == null ? '—' : Math.round(d.first_putt), d.sg_putt == null ? '—' : (d.sg_putt > 0 ? '+' : d.sg_putt < 0 ? '−' : '') + Math.abs(d.sg_putt).toFixed(2),
+        d.gir == null ? '—' : d.gir ? 'Yes' : 'No', d.fir == null ? '—' : d.fir ? 'Yes' : 'No', d.penalties || 0, d.shots || '—', h.note || ''].forEach((v, i) => {
+        const td = document.createElement('td'); td.textContent = String(v); if (i === 12) td.className = 'wrapcell'; tr.appendChild(td);
       });
       tr.onclick = () => loadHole(h.hole); tr.style.cursor = 'pointer';
       tb.appendChild(tr);
@@ -194,10 +198,13 @@
     if (!S.meta) { el.textContent = '—'; return; }
     const hs = Object.values(S.holes).map((h) => window.gsDeriveHole(h)).filter((d) => d.score != null);
     if (!hs.length) { el.textContent = 'No holes saved yet.'; return; }
-    const sc = d3.sum(hs, (d) => d.score), par = d3.sum(hs, (d) => d.par || 0), pt = hs.filter((d) => d.putts != null);
-    const g = hs.filter((d) => d.gir != null);
+    const sc = d3.sum(hs, (d) => d.score), par = d3.sum(hs, (d) => d.par || 0), sp = hs.filter((d) => d.sg_putt != null);
+    const g = hs.filter((d) => d.gir != null), f = hs.filter((d) => d.fir != null), pen = d3.sum(hs, (d) => d.penalties || 0);
+    const sgv = +d3.sum(sp, (d) => d.sg_putt).toFixed(1);
     el.textContent = `${sc} through ${hs.length} hole${hs.length === 1 ? '' : 's'} (${sc - par > 0 ? '+' : ''}${sc - par})` +
-      (pt.length ? ` · ${d3.sum(pt, (d) => d.putts)} putts` : '') + (g.length ? ` · ${g.filter((d) => d.gir).length} of ${g.length} greens` : '') +
+      (f.length ? ` · ${f.filter((d) => d.fir).length} of ${f.length} fairways` : '') + (g.length ? ` · ${g.filter((d) => d.gir).length} of ${g.length} greens` : '') +
+      (sp.length ? ` · putting ${sgv > 0 ? '+' : sgv < 0 ? '−' : ''}${Math.abs(sgv).toFixed(1)} strokes vs PGA Tour${sp.length < hs.length ? ` (${sp.length} holes with a first putt)` : ''}` : ' · add first putt distances for strokes gained putting') +
+      ` · ${pen} penalt${pen === 1 ? 'y' : 'ies'}` +
       (S.meta.status === 'finished' ? ' · finished' : ' · in progress');
   });
 
@@ -211,6 +218,7 @@
   on('logPar', 'change', () => dash.draw('logAuto'));
   on('logScore', 'input', () => dash.draw('logAuto'));
   on('logPutts', 'input', () => dash.draw('logAuto'));
+  on('logFirstPutt', 'input', () => dash.draw('logAuto'));
   on('logAddShot', 'click', () => {
     if (!S.meta) return;
     const i = S.shots.length;
