@@ -112,18 +112,42 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .gs .logchip.under { background: color-mix(in srgb, var(--color-ok) 18%, var(--color-panel)); }
 .gs .logchip.even { background: color-mix(in srgb, var(--color-fg) 8%, var(--color-panel)); }
 .gs .logchip.over { background: color-mix(in srgb, var(--color-bad) 14%, var(--color-panel)); }
+.gs .t5grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.gs .t5card p { margin: 6px 0; font-size: var(--cds-font-size-caption); }
+.gs .t5head { display: flex; align-items: center; gap: 8px; }
+.gs .t5rank { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; background: var(--color-fg); color: var(--color-bg); font-size: 12px; }
+.gs .t5focus { border-width: 2px; border-color: var(--color-fg); }
+.gs .t5focus h3 { margin: 2px 0 6px; }
+.gs .t5focus p { margin: 6px 0; }
+.gs .t5chk { display: flex; align-items: center; gap: 6px; }
 .gs .logprimary { border-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 </style>
 
 <div class="gs">
   <nav class="tabs" role="tablist" aria-label="Pages">
-    <button class="tab" role="tab" data-tab="sim" aria-selected="true">Simulator</button>
+    <button class="tab" role="tab" data-tab="better" aria-selected="true">Get better</button>
+    <button class="tab" role="tab" data-tab="sim" aria-selected="false">Simulator</button>
     <button class="tab" role="tab" data-tab="card" aria-selected="false">Caddie card</button>
     <button class="tab" role="tab" data-tab="tour" aria-selected="false">Tournaments</button>
     <button class="tab" role="tab" data-tab="log" aria-selected="false">Log a round</button>
     <button class="tab" role="tab" data-tab="train" aria-selected="false">Training</button>
   </nav>
-  <section class="page" id="sim">
+  <section class="page" id="better">
+    <header>
+      <h1>How Nailah gets better: the Tiger 5</h1>
+      <p class="muted">Tiger Woods tracked five mistakes, not birdies: bogeys on par 5s, doubles, 3-putts, bogeys with a wedge in hand, and double chips. Scott Fawcett's DECADE system is built on them. Good players don't make more birdies; they make fewer of these. Every round you log is checked here.</p>
+    </header>
+    <section data-draw="t5Headline" data-source="tiger5_summary tiger5_rounds"></section>
+    <h2 style="margin:4px 0 0">The five mistakes, biggest leak first</h2>
+    <section class="t5grid" data-draw="t5Cards" data-source="tiger5_summary"></section>
+    <section class="card">
+      <h2>Round by round</h2>
+      <p class="muted">"On mistake holes" is her score to par on the holes with a Tiger 5 mistake; "other holes" is the rest. Hover a round to see which holes. A dash means it wasn't recorded for that round.</p>
+      <div class="wrap"><table><thead><tr><th>Date</th><th>Course</th><th>Holes</th><th>Score</th><th>Par-5 bogeys</th><th>Doubles</th><th>3-putts</th><th>Wedge bogeys</th><th>Double chips</th><th>Total</th><th>On mistake holes</th><th>Other holes</th></tr></thead>
+      <tbody data-draw="t5Rows" data-source="tiger5_rounds"></tbody></table></div>
+    </section>
+  </section>
+  <section class="page" id="sim" hidden="">
   <header id="top">
     <h1>Nailah · Golf Score Simulator</h1>
     <p class="lede">At <b data-draw="courseName">—</b> with a <b data-draw="driveTxt">—</b>-yard drive, the model expects
@@ -452,6 +476,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <section class="controls">
         <label>Final score <input id="logScore" type="number" min="1" class="logtext logshort" placeholder="from shots" aria-label="Final score"></label>
         <label>Putts <input id="logPutts" type="number" min="0" class="logtext logshort" placeholder="from shots" aria-label="Putts"></label>
+        <label class="t5chk"><input type="checkbox" id="logWedge"> Wedge in hand for the approach (100 yds or less)</label>
+        <label class="t5chk"><input type="checkbox" id="logDblChip"> Double chip (a chip that missed the green, or two chips)</label>
         <label>First putt (ft) <input id="logFirstPutt" type="number" min="0" inputmode="numeric" class="logtext logshort" placeholder="from shots" aria-label="First putt distance in feet"></label>
         <label>Note <input id="logNote" type="text" class="logtext" aria-label="Note"></label>
       </section>

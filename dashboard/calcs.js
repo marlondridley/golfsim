@@ -1106,8 +1106,13 @@ window.gsDeriveHole = (h) => {
     if (prev && prev.after !== '' && prev.after != null) first = Number(prev.after) * ((prev.after_unit || 'yds') === 'ft' ? 1 : 3);
   }
   const sgPutt = first != null && putts != null && putts > 0 ? +(window.gsPgaPutts(first) - putts).toFixed(2) : null;
+  // Tiger 5: a wedge in hand (approach from 100 yds or less) and double chips; ticked in the form, or read from the shots
+  let wedge = h.wedge === true || h.wedge === false ? h.wedge : null;
+  if (wedge == null && n) wedge = shots.some((s, i) => i > 0 && !['Putt', 'Chip', 'Penalty'].includes(s.type) && (shots[i - 1].after_unit || 'yds') === 'yds' && shots[i - 1].after !== '' && shots[i - 1].after != null && Number(shots[i - 1].after) <= 100);
+  let dblChip = h.dbl_chip === true || h.dbl_chip === false ? h.dbl_chip : null;
+  if (dblChip == null && n) dblChip = shots.filter((s) => s.type === 'Chip' || s.type === 'Pitch' || s.type === 'Bunker').length >= 2;
   return { par, score, auto, mismatch: entered != null && auto != null && entered !== auto, putts, gir, fir,
-    penalties: shots.filter((s) => s.type === 'Penalty').length, shots: n, first_putt: first, sg_putt: sgPutt };
+    penalties: shots.filter((s) => s.type === 'Penalty').length, shots: n, first_putt: first, sg_putt: sgPutt, wedge, dbl_chip: dblChip };
 };
 
 dash.calc('log_holes', {
@@ -1124,7 +1129,7 @@ dash.calc('log_holes', {
         out.push({ round_id: r.id, date: r.date, course_id: r.course_id, course: r.course, golfer: r.golfer || '', status: r.status || '',
           hole: Number(h.hole), yards: h.yards === '' || h.yards == null ? null : Number(h.yards), par: d.par, score: d.score, putts: d.putts,
           gir: d.gir == null ? null : d.gir ? 1 : 0, fir: d.fir == null ? null : d.fir ? 1 : 0, penalties: d.penalties, shots: d.shots,
-          first_putt: d.first_putt, sg_putt: d.sg_putt, note: h.note || '' });
+          first_putt: d.first_putt, sg_putt: d.sg_putt, wedge: d.wedge, dbl_chip: d.dbl_chip, note: h.note || '' });
       });
     });
     return out.sort((a, b) => (a.date === b.date ? a.hole - b.hole : a.date < b.date ? 1 : -1));

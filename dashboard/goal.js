@@ -176,3 +176,181 @@
   if (gs) { gs.value = String(goalParams().score); gs.addEventListener('change', () => dash.setParams({ g_score: Number(gs.value) })); }
   if (gd) { gd.value = goalParams().date; gd.addEventListener('change', () => { if (gd.value) dash.setParams({ g_date: gd.value }); }); }
 })();
+
+// ---------- Get better: the Tiger 5 (Scott Fawcett / DECADE) ----------
+(() => {
+  const WEDGE_YDS = 100; // her scoring-club range: a wedge in hand
+  const WEDGE_CLUBS = /^(PW|GW|AW|SW|LW|Wedge|5[0-9]°?|6[0-4]°?)$/i;
+  const TARGET9 = 2; // her target: 2 or fewer Tiger 5 mistakes per 9 holes (Tiger's own target was 6 or fewer per 72)
+  const fmt = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  const KEYS = ['p5', 'dbl', 'putt3', 'wedge', 'chip2'];
+  const INFO = {
+    p5: {
+      name: 'Bogey on a par 5', short: 'Par-5 bogeys',
+      why: 'Par 5s are the easiest holes on the card. Tiger\'s rule was no 6s on par 5s.',
+      rule: 'Play every par 5 as three shots: tee shot in play, second shot to her favourite full-wedge distance, wedge onto the green. Only go for it in two when a miss is safe.',
+      drill: 'Know her full-wedge numbers cold: 10 balls each with PW, GW and SW to a flag at her stock carry (wedge matrix).',
+    },
+    dbl: {
+      name: 'Double bogey or worse', short: 'Doubles',
+      why: 'One double undoes two birdies. Most doubles start with one bad shot followed by a hero shot.',
+      rule: 'After any bad shot, take the easiest shot back to the fairway, even sideways. Then bogey is the worst she can make.',
+      drill: 'Punch-out game: 5 balls from behind a tree or in deep rough; the only goal is the fairway. Tee aims from the caddie card so the miss stays in play.',
+    },
+    putt3: {
+      name: 'Three-putt', short: '3-putts',
+      why: 'Every 3-putt is a stroke handed away on a hole she already reached.',
+      rule: 'On long putts, speed first: roll it to stop inside a circle about one tenth of the putt\'s length (3 ft from 30 ft). Never charge a long putt.',
+      drill: 'Lag ladder: putts from 20, 30 and 40 ft that must finish inside a putter length; then the 3-ft circle so the second putt always drops.',
+    },
+    wedge: {
+      name: 'Bogey with a wedge in hand', short: 'Wedge bogeys',
+      why: `From ${WEDGE_YDS} yds and in (or a short par 3) she should make par. Bogeys from there usually come from chasing the flag and short-siding.`,
+      rule: 'With a wedge, aim for the middle of the green, not the flag, unless the flag is in the middle. A 25-footer on the green beats a chip from the short side.',
+      drill: '9-ball wedge matrix to the centre of a green; score how many finish on the green, not how close.',
+    },
+    chip2: {
+      name: 'Double chip', short: 'Double chips',
+      why: 'An easy chip that does not reach the green, or two chips on one hole, turns a bogey save into a double.',
+      rule: 'Pick the shot that is sure to land on the green: putt if she can, chip if she can\'t putt, pitch only if she must.',
+      drill: 'Up-and-down game: 10 balls from 10 to 20 yds off the green; every first chip must land on the green.',
+    },
+  };
+
+  dash.calc('tiger5_rounds', {
+    inputs: ['rounds_all', 'log_holes', 'shots', 'courses'],
+    title: 'Tiger 5 mistakes, round by round',
+    description: 'Each of her rounds checked for the five mistakes Tiger Woods tracked (Scott Fawcett, DECADE): bogey or worse on a par 5, double bogey or worse, three-putts, bogey with a wedge in hand (approach from 100 yds or less, or a par 3 of 120 yds or less) and double chips. Par-5 bogeys and doubles come from the score; three-putts need putts; wedge bogeys need the approach distance or club; double chips are ticked in Log a round. Also splits her score to par into the holes with a mistake and the rest.',
+    fn: (rounds, logH, shots, courses) => {
+      const yds = new Map((courses || []).map((c) => [`${c.course_id}|${Number(c.hole)}`, Number(c.yards) || null]));
+      const lg = new Map((logH || []).map((h) => [`${h.date}|${h.course_id}|${Number(h.hole)}`, h]));
+      const sh = new Map((shots || []).map((s) => [`${s.date}|${Number(s.hole)}`, s]));
+      return d3.groups(rounds || [], (r) => `${r.date}|${r.course_id}`).map(([k, rs]) => {
+        const [date, cid] = k.split('|');
+        const c = { p5: 0, dbl: 0, putt3: 0, wedge: 0, chip2: 0 }, known = { putt3: 0, wedge: 0, chip2: 0 };
+        let inT5 = 0, rest = 0, score = 0, par = 0;
+        const holes = [];
+        rs.forEach((r) => {
+          const hole = Number(r.hole), p = Number(r.par), s = Number(r.score);
+          if (!p || !s) return;
+          score += s; par += p;
+          const L = lg.get(`${date}|${cid}|${hole}`), S = sh.get(`${date}|${hole}`);
+          let putts = r.putts === '' || r.putts == null ? null : Number(r.putts);
+          if (putts == null && S && S.putts !== '' && S.putts != null) putts = Number(S.putts);
+          const y = (L && L.yards) || yds.get(`${cid}|${hole}`);
+          let wedge = null;
+          if (L && L.wedge != null) wedge = !!L.wedge;
+          else if (S && ((S.approach_yds !== '' && S.approach_yds != null && Number(S.approach_yds) <= WEDGE_YDS) || WEDGE_CLUBS.test(String(S.club || '').trim()))) wedge = true;
+          if (wedge == null && p === 3 && y && y <= 120) wedge = true;
+          const chip2 = L && L.dbl_chip != null ? !!L.dbl_chip : null;
+          const m = [];
+          if (p === 5 && s >= 6) m.push('p5');
+          if (s >= p + 2) m.push('dbl');
+          if (putts != null) { known.putt3++; if (putts >= 3) m.push('putt3'); }
+          if (wedge != null) { known.wedge++; if (wedge && s >= p + 1) m.push('wedge'); }
+          if (chip2 != null) { known.chip2++; if (chip2) m.push('chip2'); }
+          m.forEach((x) => { c[x]++; });
+          if (m.length) inT5 += s - p; else rest += s - p;
+          holes.push({ hole, par: p, score: s, mistakes: m });
+        });
+        const n = holes.length, total = KEYS.reduce((a, x) => a + c[x], 0);
+        const holesHit = holes.filter((h) => h.mistakes.length).length;
+        return { date, course_id: cid, holes: n, score, vs_par: score - par, ...c, total, holes_hit: holesHit, per9: n ? +(total * 9 / n).toFixed(1) : null,
+          in_t5: inT5, rest, known_putt3: known.putt3, known_wedge: known.wedge, known_chip2: known.chip2, detail: holes };
+      }).filter((r) => r.holes >= 5).sort((a, b) => (a.date < b.date ? -1 : 1));
+    },
+  });
+
+  dash.calc('tiger5_summary', {
+    inputs: ['tiger5_rounds'],
+    title: 'Tiger 5: her biggest leaks',
+    description: 'Her last five rounds added up: each Tiger 5 mistake per 9 holes played (3-putts, wedge bogeys and double chips only over rounds where they were recorded), ranked so the biggest leak comes first, plus how much of her score to par came on holes with a mistake.',
+    fn: (rs) => {
+      const last = (rs || []).slice(-5), holes = d3.sum(last, (r) => r.holes);
+      const seen = (k) => d3.sum(last.filter((r) => r[k] > 0), (r) => r.holes); // holes played in rounds where it was recorded
+      const base = { p5: holes, dbl: holes, putt3: seen('known_putt3'), wedge: seen('known_wedge'), chip2: seen('known_chip2') };
+      const per = KEYS.map((k) => {
+        const n = d3.sum(last, (r) => r[k]);
+        return { key: k, count: n, checked: base[k], per9: base[k] >= 9 ? +(n * 9 / base[k]).toFixed(1) : null };
+      });
+      const ranked = per.filter((p) => p.per9 != null).sort((a, b) => b.per9 - a.per9 || b.count - a.count);
+      return [{ rounds: last.length, holes, total: d3.sum(last, (r) => r.total), per9: holes ? +(d3.sum(last, (r) => r.total) * 9 / holes).toFixed(1) : null,
+        in_t5: d3.sum(last, (r) => r.in_t5), rest: d3.sum(last, (r) => r.rest), per, ranked: ranked.map((p) => p.key), untracked: per.filter((p) => p.per9 == null).map((p) => p.key) }];
+    },
+  });
+
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  dash.draw('t5Headline', (el) => {
+    const d = dash.data('tiger5_summary'), r = dash.data('tiger5_rounds');
+    el.replaceChildren();
+    if (d.status !== 'ok' || !d.data.length || r.status !== 'ok') { el.textContent = d.status === 'error' ? 'Failed to load' : '—'; return; }
+    const s = d.data[0], last = r.data[r.data.length - 1];
+    if (!s.holes) { el.textContent = 'Log a round hole by hole to see her Tiger 5.'; return; }
+    const top = s.ranked[0];
+    const p1 = mk('p', 'lede');
+    p1.append(`Her last ${s.rounds} rounds: `, mk('b', null, `${s.per9} Tiger 5 mistakes per 9 holes`), ` (target ${TARGET9} or fewer). `,
+      `On the holes with a mistake she was ${sgn(s.in_t5)}; on every other hole ${sgn(s.rest)}. `,
+      s.in_t5 > 0 && s.in_t5 >= s.rest ? 'Her score is the mistakes. Cut them and the scores drop without a new swing.' : 'Cutting these mistakes is the quickest way to lower scores.');
+    el.appendChild(p1);
+    if (last) {
+      const p2 = mk('p');
+      p2.append(mk('b', null, `Latest: ${fmt(last.date)}, ${last.score} (${sgn(last.vs_par)}). `),
+        `${last.total} Tiger 5 mistake${last.total === 1 ? '' : 's'} on ${last.holes_hit} hole${last.holes_hit === 1 ? '' : 's'}, worth ${sgn(last.in_t5)}; the other ${last.holes - last.holes_hit} holes ${sgn(last.rest)}.`);
+      el.appendChild(p2);
+    }
+    if (top) {
+      const box = mk('div', 'card t5focus');
+      box.appendChild(mk('div', 'tlabel', 'This week\'s focus'));
+      box.appendChild(mk('h3', null, INFO[top].name));
+      const pr = (label, txt) => { const p = mk('p'); p.append(mk('b', null, label + ' '), txt); box.appendChild(p); };
+      pr('On the course:', INFO[top].rule);
+      pr('Practice:', INFO[top].drill);
+      el.appendChild(box);
+    }
+  });
+
+  dash.draw('t5Cards', (el) => {
+    const d = dash.data('tiger5_summary');
+    el.replaceChildren();
+    if (d.status !== 'ok' || !d.data.length) return;
+    const s = d.data[0];
+    const order = [...s.ranked, ...s.untracked];
+    order.forEach((k, i) => {
+      const p = s.per.find((x) => x.key === k), I = INFO[k];
+      const card = mk('div', 'card t5card');
+      const head = mk('div', 't5head');
+      head.append(mk('span', 't5rank', String(i + 1)), mk('b', null, I.name));
+      card.appendChild(head);
+      const big = mk('div', 'big ' + (p.per9 == null ? 'muted' : p.per9 <= 0.25 ? 'good' : p.per9 <= 0.75 ? 'warn' : 'bad'), p.per9 == null ? 'not tracked yet' : `${p.per9} per 9`);
+      card.appendChild(big);
+      card.appendChild(mk('div', 'tlabel', p.per9 == null ? (k === 'chip2' ? 'Tick "Double chip" in Log a round' : k === 'putt3' ? 'Enter putts in Log a round' : 'Tick "Wedge in hand" in Log a round') : `${p.count} in her last ${p.checked} holes`));
+      card.appendChild(mk('p', 'muted', I.why));
+      const r = mk('p'); r.append(mk('b', null, 'Rule: '), I.rule); card.appendChild(r);
+      const dr = mk('p'); dr.append(mk('b', null, 'Practice: '), I.drill); card.appendChild(dr);
+      el.appendChild(card);
+    });
+  });
+
+  dash.draw('t5Rows', (tb) => {
+    const d = dash.data('tiger5_rounds'), cs = dash.data('courses');
+    tb.replaceChildren();
+    if (d.status !== 'ok') return;
+    const name = new Map((cs.status === 'ok' ? cs.data : []).map((c) => [c.course_id, String(c.course)]));
+    [...d.data].reverse().forEach((r) => {
+      const tr = document.createElement('tr');
+      const q = (k, kn) => (kn === 0 ? '—' : kn < r.holes ? `${r[k]} (${kn} holes)` : String(r[k]));
+      const vals = [fmt(r.date), name.get(r.course_id) || r.course_id, r.holes, `${r.score} (${sgn(r.vs_par)})`,
+        r.p5, r.dbl, q('putt3', r.known_putt3), q('wedge', r.known_wedge), q('chip2', r.known_chip2), r.total, sgn(r.in_t5), sgn(r.rest)];
+      vals.forEach((v, i) => {
+        const td = mk('td', null, String(v));
+        if (i === 1) td.className = 'wrapcell';
+        if (i === 9) td.className = r.per9 <= TARGET9 ? 'good' : r.per9 <= TARGET9 * 2 ? 'warn' : 'bad';
+        tr.appendChild(td);
+      });
+      tr.title = r.detail.filter((h) => h.mistakes.length).map((h) => `Hole ${h.hole} (par ${h.par}): ${h.score}, ${h.mistakes.map((m) => INFO[m].short.replace(/s$/, '')).join(', ')}`).join('\n');
+      tb.appendChild(tr);
+    });
+  });
+})();

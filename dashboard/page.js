@@ -740,7 +740,7 @@
   document.querySelectorAll('.gs .subtab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.sub)));
   window.gsShowTab = showTab;
   const h = (location.hash || '').replace('#', '');
-  if (['sim', 'card', 'targets', 'tour', 'field', 'scratch', 'log', 'train'].includes(h)) showTab(h);
+  if (['better', 'sim', 'card', 'targets', 'tour', 'field', 'scratch', 'log', 'train'].includes(h)) showTab(h);
 
   // scratch controls
   const sMap = { sDrive: 's_drive', sDisp: 's_disp', sPutt: 's_putt', sChip: 's_chip' };

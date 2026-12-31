@@ -55,6 +55,7 @@
     const h = S.holes[n] || {};
     setVal('logPar', h.par ?? base.par); setVal('logYards', h.yards ?? base.yards ?? '');
     setVal('logScore', h.score ?? ''); setVal('logPutts', h.putts ?? ''); setVal('logFirstPutt', h.first_putt ?? ''); setVal('logNote', h.note ?? '');
+    if ($('logWedge')) $('logWedge').checked = h.wedge === true; if ($('logDblChip')) $('logDblChip').checked = h.dbl_chip === true;
     S.shots = (h.shots || []).map((s) => ({ ...s }));
     S.rev++;
     show('logUnsaved', false); show('logSaved', false);
@@ -77,6 +78,7 @@
     hole: S.cur, par: Number(val('logPar')) || null, yards: val('logYards') === '' ? null : Number(val('logYards')),
     score: val('logScore') === '' ? null : Number(val('logScore')), putts: val('logPutts') === '' ? null : Number(val('logPutts')),
     first_putt: val('logFirstPutt') === '' ? null : Number(val('logFirstPutt')),
+    wedge: $('logWedge') ? $('logWedge').checked : null, dbl_chip: $('logDblChip') ? $('logDblChip').checked : null,
     note: val('logNote'), shots: S.shots.map((s) => ({ ...s })),
   });
   const save = async () => {
